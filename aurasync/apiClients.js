@@ -1,3 +1,6 @@
+const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
 const zlib = require('zlib');
 const {
   calculateRecoveryScore,
@@ -5,12 +8,73 @@ const {
   calculateOptimalStrainTarget,
 } = require('./whoopCalculators');
 const { saveStoredConfig } = require('./configStore');
+const { getDataDir } = require('./dataDir');
 const { GARMIN_PRODUCT_MAP } = require('./garminProducts');
 const { buildDualAnalytics } = require('./dualAnalytics');
 const { buildBiomechanicsAnalytics } = require('./biomechanicsAnalytics');
 
-let cachedGarminToken = null;
-let cachedGarminModel = null;
+// Per-API-key Garmin JWT cache (persisted to disk + in-flight dedup + 429 cooldown)
+// Garmin Personal API strictly limits token exchanges to 5 per rolling window (~24h).
+const GARMIN_TOKEN_CACHE_FILE = path.join(getDataDir(), 'garmin_token_cache.json');
+const garminTokenInFlight = new Map(); // keyHash -> Promise<string>
+const garminModelByKey = new Map(); // keyHash -> model string
+let garminTokenCacheLoaded = false;
+let garminTokenCache = {}; // keyHash -> { token?, expiresAt?, retryUntil? }
+
+function hashGarminKey(apiKey) {
+  return crypto.createHash('sha256').update(String(apiKey)).digest('hex').slice(0, 16);
+}
+
+function cleanGarminApiKey(raw) {
+  return String(raw || '').trim().replace(/^["']+|["']+$/g, '').trim();
+}
+
+function parseJwtExpMs(token) {
+  try {
+    const parts = String(token || '').split('.');
+    if (parts.length !== 3) return null;
+    const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf-8'));
+    return payload && Number.isFinite(payload.exp) ? payload.exp * 1000 : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+function loadGarminTokenCache() {
+  if (garminTokenCacheLoaded) return garminTokenCache;
+  garminTokenCacheLoaded = true;
+  try {
+    if (fs.existsSync(GARMIN_TOKEN_CACHE_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(GARMIN_TOKEN_CACHE_FILE, 'utf-8'));
+      if (parsed && typeof parsed === 'object') garminTokenCache = parsed;
+    }
+  } catch (_) {
+    garminTokenCache = {};
+  }
+  return garminTokenCache;
+}
+
+function saveGarminTokenCache() {
+  try {
+    const dir = path.dirname(GARMIN_TOKEN_CACHE_FILE);
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+    fs.writeFileSync(GARMIN_TOKEN_CACHE_FILE, JSON.stringify(garminTokenCache, null, 2), {
+      encoding: 'utf-8',
+      mode: 0o600,
+    });
+  } catch (err) {
+    console.warn('Could not persist Garmin token cache:', err.message);
+  }
+}
+
+function formatCooldown(ms) {
+  const totalSec = Math.max(1, Math.ceil(ms / 1000));
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  if (h > 0) return `${h}h ${m}m`;
+  if (m > 0) return `${m}m`;
+  return `${totalSec}s`;
+}
 
 class UnifiedHealthService {
   constructor(config) {
@@ -22,48 +86,97 @@ class UnifiedHealthService {
   }
 
   async getGarminAccessToken() {
-    const apiKey = this.config.garminApiKey;
+    const now = Date.now();
+
+    // 1. Honor a directly supplied unexpired JWT (e.g. GARMIN_ACCESS_TOKEN / GARMIN_JWT_TOKEN)
+    const directJwt = cleanGarminApiKey(process.env.GARMIN_JWT_TOKEN || this.config.garminAccessToken);
+    if (directJwt) {
+      const expMs = parseJwtExpMs(directJwt);
+      if (expMs && expMs > now + 60000) {
+        return directJwt;
+      }
+    }
+
+    const apiKey = cleanGarminApiKey(this.config.garminApiKey);
     if (!apiKey) {
       throw new Error('Garmin API Key is missing.');
     }
 
-    const now = Date.now();
-    if (cachedGarminToken && cachedGarminToken.expiresAt > now + 60000) {
-      return cachedGarminToken.token;
+    const keyHash = hashGarminKey(apiKey);
+    const cache = loadGarminTokenCache();
+    const entry = cache[keyHash];
+
+    // 2. Reuse valid cached JWT (persists across restarts when DATA_DIR is durable)
+    if (entry && entry.token && entry.expiresAt > now + 60000) {
+      return entry.token;
     }
 
-    const tokenUrl =
-      'https://personal.connectapi.garmin.com/personalapitoken-service/personal-api/personal-api-key/token';
-    const resp = await fetch(tokenUrl, {
-      method: 'POST',
-      signal: AbortSignal.timeout(10000),
-      headers: {
-        Authorization: `ApiKey ${apiKey.trim()}`,
-        Accept: 'text/plain, application/json',
-      },
-    });
-
-    if (!resp.ok) {
-      const errText = await resp.text();
-      throw new Error(`Garmin Personal API Token Error (HTTP ${resp.status}): ${errText.slice(0, 300)}`);
+    // 3. Respect Garmin 429 cooldown instead of hammering the token endpoint
+    if (entry && entry.retryUntil && entry.retryUntil > now) {
+      throw new Error(
+        `Garmin Personal API token limit reached (5/day). Cooldown expires in ${formatCooldown(entry.retryUntil - now)}.`
+      );
     }
 
-    const jwtToken = (await resp.text()).trim();
-    let expiresAt = now + 23 * 3600 * 1000;
-    try {
-      const parts = jwtToken.split('.');
-      if (parts.length >= 2) {
-        const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf-8'));
-        if (payload.exp) expiresAt = payload.exp * 1000;
+    // 4. Coalesce concurrent requests so simultaneous /api/sync calls burn only 1 token
+    if (garminTokenInFlight.has(keyHash)) {
+      return garminTokenInFlight.get(keyHash);
+    }
+
+    const promise = (async () => {
+      const tokenUrl =
+        'https://personal.connectapi.garmin.com/personalapitoken-service/personal-api/personal-api-key/token';
+      const resp = await fetch(tokenUrl, {
+        method: 'POST',
+        signal: AbortSignal.timeout(10000),
+        headers: {
+          Authorization: `ApiKey ${apiKey}`,
+          Accept: 'text/plain, application/json',
+        },
+      });
+
+      if (!resp.ok) {
+        const errText = await resp.text().catch(() => '');
+        if (resp.status === 429) {
+          let retrySec = 3600;
+          try {
+            const j = JSON.parse(errText);
+            if (j && Number.isFinite(Number(j.retryInSeconds)) && Number(j.retryInSeconds) > 0) {
+              retrySec = Number(j.retryInSeconds);
+            }
+          } catch (_) {}
+          cache[keyHash] = { ...(cache[keyHash] || {}), retryUntil: Date.now() + retrySec * 1000 };
+          saveGarminTokenCache();
+          throw new Error(
+            `Garmin Personal API token limit reached (HTTP 429, 5 tokens/day). Retry in ${formatCooldown(retrySec * 1000)}.`
+          );
+        }
+        if (resp.status === 401) {
+          throw new Error(
+            'Garmin Personal API Key rejected (HTTP 401). Verify GARMIN_API_KEY matches your Garmin Personal API Key (not an Access Token) with no extra quotes or spaces.'
+          );
+        }
+        throw new Error(`Garmin Personal API Token Error (HTTP ${resp.status}): ${errText.slice(0, 300)}`);
       }
-    } catch (_) {}
 
-    cachedGarminToken = { token: jwtToken, expiresAt };
-    return jwtToken;
+      const jwtToken = (await resp.text()).trim();
+      const expiresAt = parseJwtExpMs(jwtToken) || (Date.now() + 23 * 3600 * 1000);
+      cache[keyHash] = { token: jwtToken, expiresAt, retryUntil: 0 };
+      saveGarminTokenCache();
+      return jwtToken;
+    })();
+
+    garminTokenInFlight.set(keyHash, promise);
+    try {
+      return await promise;
+    } finally {
+      garminTokenInFlight.delete(keyHash);
+    }
   }
 
   async detectGarminModel(token, activityId) {
-    if (cachedGarminModel) return cachedGarminModel;
+    const modelKey = hashGarminKey(cleanGarminApiKey(this.config.garminApiKey) || token);
+    if (garminModelByKey.has(modelKey)) return garminModelByKey.get(modelKey);
     if (!activityId) return null;
 
     try {
@@ -93,8 +206,8 @@ class UnifiedHealthService {
           if (fitBuf[i] === 0x01 && fitBuf[i + 1] === 0x00) {
             const pid = fitBuf.readUInt16LE(i + 2);
             if (GARMIN_PRODUCT_MAP[pid]) {
-              cachedGarminModel = GARMIN_PRODUCT_MAP[pid];
-              return cachedGarminModel;
+              garminModelByKey.set(modelKey, GARMIN_PRODUCT_MAP[pid]);
+              return GARMIN_PRODUCT_MAP[pid];
             }
           }
         }
