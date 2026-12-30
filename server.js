@@ -20,6 +20,7 @@ const {
   chatWithAICoach,
 } = require('./aurasync/aiCopilot');
 const authStore = require('./aurasync/authStore');
+const { isUsingFallbackDataDir } = require('./aurasync/dataDir');
 const nutritionStore = require('./aurasync/nutritionStore');
 const {
   getUserConfig,
@@ -35,7 +36,7 @@ const loginOAuthStates = new Map(); // nonce -> { createdAt, returnTo }
 
 // Public lightweight health check for Render / load balancers
 app.get('/healthz', (_req, res) => {
-  res.status(200).json({ ok: true });
+  res.status(200).json({ ok: true, storage: isUsingFallbackDataDir() ? 'ephemeral-fallback' : 'primary' });
 });
 
 function getStravaCreds(user = null) {
@@ -147,19 +148,29 @@ app.get('/api/auth/me', (req, res) => {
 });
 
 app.post('/api/auth/register', (req, res) => {
-  const result = authStore.registerUser(req.body || {});
-  if (!result.ok) return res.status(result.status).json({ success: false, error: result.error });
-  const { token } = authStore.createSession(result.user.id, { userAgent: req.headers['user-agent'] });
-  authStore.setAuthCookie(res, token, req);
-  return res.status(201).json({ success: true, user: result.user });
+  try {
+    const result = authStore.registerUser(req.body || {});
+    if (!result.ok) return res.status(result.status).json({ success: false, error: result.error });
+    const { token } = authStore.createSession(result.user.id, { userAgent: req.headers['user-agent'] });
+    authStore.setAuthCookie(res, token, req);
+    return res.status(201).json({ success: true, user: result.user });
+  } catch (err) {
+    console.error('Register error:', err.message);
+    return res.status(500).json({ success: false, error: 'Unable to create account right now: ' + err.message });
+  }
 });
 
 app.post('/api/auth/login', (req, res) => {
-  const result = authStore.authenticatePassword(req.body || {});
-  if (!result.ok) return res.status(result.status).json({ success: false, error: result.error });
-  const { token } = authStore.createSession(result.user.id, { userAgent: req.headers['user-agent'] });
-  authStore.setAuthCookie(res, token, req);
-  return res.json({ success: true, user: result.user });
+  try {
+    const result = authStore.authenticatePassword(req.body || {});
+    if (!result.ok) return res.status(result.status).json({ success: false, error: result.error });
+    const { token } = authStore.createSession(result.user.id, { userAgent: req.headers['user-agent'] });
+    authStore.setAuthCookie(res, token, req);
+    return res.json({ success: true, user: result.user });
+  } catch (err) {
+    console.error('Login error:', err.message);
+    return res.status(500).json({ success: false, error: 'Unable to sign in right now: ' + err.message });
+  }
 });
 
 app.post('/api/auth/logout', (req, res) => {

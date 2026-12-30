@@ -1,7 +1,9 @@
 const fs = require('fs');
 const path = require('path');
 
-const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
+const { getDataDir } = require('./dataDir');
+
+const DATA_DIR = getDataDir();
 const CONFIG_FILE = path.join(DATA_DIR, 'config.json');
 
 function getStoredConfig() {
