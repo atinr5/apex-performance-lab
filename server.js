@@ -55,7 +55,11 @@ function getStravaTokens(user) {
 }
 
 app.use(cookieParser());
-app.use(express.json());
+const defaultJsonParser = express.json({ limit: '1mb' });
+app.use((req, res, next) => {
+  if (req.path === '/api/nutrition/scan-image') return next();
+  return defaultJsonParser(req, res, next);
+});
 
 // Attach authenticated user (from persistent HttpOnly apex_auth session cookie)
 app.use((req, _res, next) => {
@@ -1311,35 +1315,6 @@ app.post('/api/nutrition/scan-image', express.json({ limit: '12mb' }), async (re
   }
 });
 
-// Scan / capture food image with AI Vision (in-memory only — image is never saved to disk)
-app.post('/api/nutrition/scan-image', express.json({ limit: '12mb' }), async (req, res) => {
-  try {
-    const { imageBase64, mimeType, note, mealType, date, autoSave } = req.body || {};
-    const cfg = getStoredConfig();
-    const parsed = await nutritionStore.parseMealImage({
-      imageBase64,
-      mimeType,
-      note,
-      apiConfig: cfg,
-      explicitMealType: mealType,
-    });
-    if (!parsed.ok) return res.status(400).json({ success: false, error: parsed.error });
-    let day = null;
-    if (autoSave) {
-      const saved = nutritionStore.logFoodItems(req.user.id, {
-        items: parsed.items,
-        date,
-        mealType: parsed.mealType,
-        source: parsed.provider,
-      });
-      if (saved.ok) day = saved.day;
-    }
-    return res.json({ success: true, ...parsed, ...(day ? { day } : {}) });
-  } catch (err) {
-    return res.status(500).json({ success: false, error: err.message });
-  }
-});
-
 app.post('/api/nutrition/log', (req, res) => {
   const result = nutritionStore.logFoodItems(req.user.id, req.body || {});
   if (!result.ok) return res.status(400).json({ success: false, error: result.error });
@@ -1371,6 +1346,22 @@ app.post('/api/nutrition/water', (req, res) => {
 // Serve AuraSync compiled dashboard cleanly at /aurasync
 app.get(['/aurasync', '/aurasync/'], (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'aurasync', 'index.html'));
+});
+
+// Return clean JSON errors for body-parser failures (e.g., 413 payload too large, malformed JSON)
+app.use((err, req, res, next) => {
+  if (!err) return next();
+  if (err.type === 'entity.too.large' || err.status === 413) {
+    return res.status(413).json({ success: false, error: 'Image or request payload is too large (max 12 MB). Try a smaller photo.' });
+  }
+  if (err.type === 'entity.parse.failed' || err.status === 400) {
+    return res.status(400).json({ success: false, error: 'Invalid JSON request body.' });
+  }
+  console.error('Unhandled server error:', err.message);
+  if (req.path && req.path.startsWith('/api/')) {
+    return res.status(err.status || 500).json({ success: false, error: err.message || 'Internal server error.' });
+  }
+  return next(err);
 });
 
 app.listen(PORT, () => {

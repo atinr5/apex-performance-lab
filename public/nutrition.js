@@ -47,11 +47,20 @@
 
   function compressImageFile(file) {
     return new Promise((resolve, reject) => {
+      const fileMime = String(file.type || '').toLowerCase();
       const reader = new FileReader();
       reader.onerror = () => reject(new Error('Could not read the selected image file.'));
       reader.onload = () => {
+        const rawDataUrl = String(reader.result || '');
         const img = new Image();
-        img.onerror = () => reject(new Error('Invalid image file. Try a JPEG, PNG, or WebP photo.'));
+        img.onerror = () => {
+          // Browsers like Chrome desktop cannot decode HEIC/HEIF natively; pass through to Gemini Vision if <= 8MB
+          if ((fileMime === 'image/heic' || fileMime === 'image/heif') && file.size <= 8 * 1024 * 1024) {
+            resolve({ dataUrl: rawDataUrl, mimeType: fileMime });
+            return;
+          }
+          reject(new Error('Invalid image file. Try a JPEG, PNG, or WebP photo.'));
+        };
         img.onload = () => {
           const maxDim = 1280;
           let { width, height } = img;
@@ -65,10 +74,10 @@
           canvas.height = height;
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, width, height);
-          const dataUrl = canvas.toDataURL('image/jpeg', 0.84);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
           resolve({ dataUrl, mimeType: 'image/jpeg' });
         };
-        img.src = reader.result;
+        img.src = rawDataUrl;
       };
       reader.readAsDataURL(file);
     });
@@ -92,8 +101,15 @@
       headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
       ...opts,
     });
-    const json = await res.json();
-    if (!res.ok) throw new Error(json.error || `Request failed (${res.status})`);
+    const text = await res.text();
+    let json = null;
+    try {
+      json = text ? JSON.parse(text) : {};
+    } catch (_) {
+      if (res.status === 413) throw new Error('Image is too large for the server. Try a smaller photo.');
+      throw new Error(`Unexpected server response (HTTP ${res.status}). Please try again.`);
+    }
+    if (!res.ok) throw new Error((json && json.error) || `Request failed (${res.status})`);
     return json;
   }
 
@@ -384,7 +400,7 @@
                 <img src="${nState.imageDataUrl}" alt="Captured meal" class="w-full max-h-[240px] object-contain rounded-xl" />
                 <div class="flex flex-wrap justify-center gap-2">
                   <button type="button" data-nut-action="start-camera" class="apex-sec-btn py-1.5 px-3 text-[11px] flex items-center gap-1"><i data-lucide="camera" class="w-3.5 h-3.5"></i> Retake</button>
-                  <label class="apex-sec-btn py-1.5 px-3 text-[11px] cursor-pointer flex items-center gap-1"><i data-lucide="upload" class="w-3.5 h-3.5"></i> Change Image<input id="nut-image-file" type="file" accept="image/*" capture="environment" class="hidden" /></label>
+                  <label class="apex-sec-btn py-1.5 px-3 text-[11px] cursor-pointer flex items-center gap-1"><i data-lucide="upload" class="w-3.5 h-3.5"></i> Change Image<input id="nut-image-file" type="file" accept="image/*" class="hidden" /></label>
                   <button type="button" data-nut-action="clear-image" class="apex-sec-btn py-1.5 px-3 text-[11px] text-[#ff5d6c]">Remove</button>
                 </div>
               ` : `
@@ -400,8 +416,8 @@
                     <i data-lucide="camera" class="w-3.5 h-3.5"></i> Open Camera
                   </button>
                   <label class="apex-sec-btn text-xs cursor-pointer flex items-center gap-1.5">
-                    <i data-lucide="upload" class="w-3.5 h-3.5 text-[#38d9ff]"></i> Upload / Snap Photo
-                    <input id="nut-image-file" type="file" accept="image/*" capture="environment" class="hidden" />
+                    <i data-lucide="upload" class="w-3.5 h-3.5 text-[#38d9ff]"></i> Upload Photo
+                    <input id="nut-image-file" type="file" accept="image/*" class="hidden" />
                   </label>
                 </div>
               `}
@@ -605,6 +621,7 @@
     if (imgInput) {
       imgInput.addEventListener('change', async () => {
         const file = imgInput.files && imgInput.files[0];
+        imgInput.value = '';
         if (!file) return;
         try {
           const { dataUrl, mimeType } = await compressImageFile(file);
@@ -646,8 +663,14 @@
     }
     if (nState.cameraActive && nState.cameraStream) {
       const video = document.getElementById('nut-camera-video');
-      if (video && video.srcObject !== nState.cameraStream) {
-        video.srcObject = nState.cameraStream;
+      if (video) {
+        if (video.srcObject !== nState.cameraStream) {
+          video.srcObject = nState.cameraStream;
+        }
+        const playPromise = video.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(() => {});
+        }
       }
     }
     const dateInput = document.getElementById('nut-date-input');
@@ -796,28 +819,54 @@
   }
 
   async function startCamera() {
+    if (!window.isSecureContext) {
+      nState.notice = { ok: false, msg: 'Live camera requires HTTPS (or localhost). Use "Upload Photo" instead.' };
+      renderHtml();
+      return;
+    }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      nState.notice = { ok: false, msg: 'Live camera API unavailable in this browser. Use "Upload / Snap Photo" instead.' };
+      nState.notice = { ok: false, msg: 'Live camera API unavailable in this browser. Use "Upload Photo" instead.' };
       renderHtml();
       return;
     }
     try {
       stopCamera();
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false,
+        });
+      } catch (constraintErr) {
+        if (constraintErr && (constraintErr.name === 'OverconstrainedError' || constraintErr.name === 'TypeError')) {
+          stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        } else {
+          throw constraintErr;
+        }
+      }
       nState.cameraStream = stream;
       nState.cameraActive = true;
       nState.notice = null;
       renderHtml();
     } catch (err) {
-      nState.notice = { ok: false, msg: 'Camera permission denied or no camera found. Use "Upload / Snap Photo" instead.' };
+      const name = (err && err.name) || '';
+      let msg = 'Could not open camera. Use "Upload Photo" instead.';
+      if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+        msg = 'Camera permission denied. Allow camera access in your browser address bar, or use "Upload Photo".';
+      } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+        msg = 'No camera detected on this device. Use "Upload Photo" instead.';
+      } else if (name === 'NotReadableError' || name === 'TrackStartError') {
+        msg = 'Camera is currently in use by another app or tab. Close it and retry, or use "Upload Photo".';
+      }
+      nState.notice = { ok: false, msg };
       renderHtml();
     }
   }
 
   function captureCameraFrame() {
     const video = document.getElementById('nut-camera-video');
-    if (!video || !video.videoWidth) {
-      nState.notice = { ok: false, msg: 'Camera stream not ready yet. Please try again.' };
+    if (!video || video.readyState < 2 || !video.videoWidth) {
+      nState.notice = { ok: false, msg: 'Camera feed is still warming up. Wait a moment and click Capture Photo again.' };
       renderHtml();
       return;
     }
@@ -833,11 +882,13 @@
     canvas.width = w;
     canvas.height = h;
     canvas.getContext('2d').drawImage(video, 0, 0, w, h);
-    nState.imageDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+    nState.imageDataUrl = canvas.toDataURL('image/jpeg', 0.82);
     nState.imageMime = 'image/jpeg';
     stopCamera();
     renderHtml();
   }
+
+  window.addEventListener('pagehide', stopCamera);
 
   document.addEventListener('click', async (e) => {
     const root = document.getElementById('nutrition-native-root');

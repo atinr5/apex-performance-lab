@@ -524,6 +524,7 @@ Respond with STRICT JSON ONLY (no markdown, no explanation):
     }));
 
   // 1. Gemini Vision
+  let lastAiError = '';
   if (geminiKey) {
     for (const model of ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-flash-latest']) {
       try {
@@ -544,7 +545,11 @@ Respond with STRICT JSON ONLY (no markdown, no explanation):
             generationConfig: { temperature: 0.2, responseMimeType: 'application/json' },
           }),
         });
-        if (!res.ok) continue;
+        if (!res.ok) {
+          console.warn(`Gemini Vision (${model}) HTTP ${res.status}`);
+          lastAiError = `Gemini Vision (${model}) returned HTTP ${res.status}`;
+          continue;
+        }
         const json = await res.json();
         const textOut = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
         const cleaned = textOut.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
@@ -570,8 +575,9 @@ Respond with STRICT JSON ONLY (no markdown, no explanation):
             fiber: round1(rawT.fiber),
           },
         };
-      } catch (_) {
-        // try next model
+      } catch (err) {
+        console.warn(`Gemini Vision (${model}) error:`, err.message);
+        lastAiError = err.message;
       }
     }
   }
@@ -621,10 +627,18 @@ Respond with STRICT JSON ONLY (no markdown, no explanation):
         }
         return { ok: false, error: parsed?.summary || 'No food items detected in this image.' };
       }
-    } catch (_) {}
+      } catch (err) {
+        console.warn('OpenAI Vision error:', err.message);
+        lastAiError = err.message;
+      }
   }
 
-  return { ok: false, error: 'AI Vision is not available. Check your Gemini or OpenAI API key in settings, or use text/catalog logging.' };
+  return {
+    ok: false,
+    error: lastAiError
+      ? `AI Vision failed (${lastAiError}). Please retry or use text/catalog logging.`
+      : 'AI Vision is not available. Check your Gemini or OpenAI API key in settings, or use text/catalog logging.',
+  };
 }
 
 module.exports = {
