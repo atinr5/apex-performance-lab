@@ -29,8 +29,14 @@ const {
 } = require('./aurasync/userIntegrations');
 
 const app = express();
+app.set('trust proxy', 1);
 const PORT = process.env.PORT || 3000;
 const loginOAuthStates = new Map(); // nonce -> { createdAt, returnTo }
+
+// Public lightweight health check for Render / load balancers
+app.get('/healthz', (_req, res) => {
+  res.status(200).json({ ok: true });
+});
 
 function getStravaCreds(user = null) {
   const cfg = user ? getUserConfig(user) : getStoredConfig();

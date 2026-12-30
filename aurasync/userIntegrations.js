@@ -19,7 +19,7 @@ const fs = require('fs');
 const path = require('path');
 const { getStoredConfig, saveStoredConfig } = require('./configStore');
 
-const DATA_DIR = path.join(__dirname, '..', 'data');
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
 const INTEGRATIONS_FILE = path.join(DATA_DIR, 'user_integrations.json');
 const EXERCISES_USERS_DIR = path.join(DATA_DIR, 'exercises_users');
 const LEGACY_EXERCISES_FILE = path.join(DATA_DIR, 'exercises_store.json');
