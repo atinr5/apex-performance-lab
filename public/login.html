@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In — Apex Performance Lab</title>
+  <link rel="icon" type="image/svg+xml" href="/app-icon.svg" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --night: #080a0e;
+      --panel: #10151f;
+      --ink: #eef4f8;
+      --soft: #93a4b8;
+      --black: #081214;
+      --volt: #00f5b8;
+      --volt-dark: #00a37b;
+      --iris: #a58bff;
+      --coral: #ff5d6c;
+      --amber: #ffb830;
+      --cyan: #38d9ff;
+      --spring: cubic-bezier(.3, 1.45, .5, 1);
+      --ease: cubic-bezier(.2, .8, .2, 1);
+    }
+    * { box-sizing: border-box; min-width: 0; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background:
+        radial-gradient(58% 60% at 15% 18%, rgba(0, 245, 184, 0.14), transparent 62%),
+        radial-gradient(52% 55% at 88% 82%, rgba(165, 139, 255, 0.16), transparent 62%),
+        var(--night);
+      color: var(--ink);
+      font: 15px/1.5 'Plus Jakarta Sans', system-ui, sans-serif;
+    }
+
+    .auth-shell {
+      width: min(100%, 1040px);
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 28px;
+      align-items: center;
+    }
+    @media (min-width: 920px) {
+      .auth-shell { grid-template-columns: 1.08fr 0.92fr; gap: 56px; }
+    }
+
+    /* Left Brand Showcase */
+    .brand-side { display: grid; gap: 24px; justify-items: start; }
+    .brand-link {
+      display: inline-flex; align-items: center; gap: 12px; text-decoration: none; color: var(--ink);
+    }
+    .brand-word {
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+      font-weight: 700; font-size: 26px; letter-spacing: -0.04em;
+      display: inline-flex; align-items: center; gap: 8px;
+    }
+    .brand-pill {
+      background: var(--volt); color: var(--black);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 10px; font-weight: 800; letter-spacing: 0.08em;
+      padding: 4px 7px; border-radius: 7px; line-height: 1;
+    }
+    h1 {
+      margin: 0;
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+      font-size: clamp(38px, 4.8vw, 62px);
+      font-weight: 700;
+      line-height: 0.96;
+      letter-spacing: -0.045em;
+    }
+    .lead { margin: 0; font-size: 17px; color: #b7c4d6; max-width: 40ch; line-height: 1.5; }
+
+    .mini-orb-row {
+      display: flex; align-items: center; gap: 16px;
+      padding: 14px 18px; border-radius: 22px;
+      background: rgba(16, 21, 31, 0.85);
+      border: 1px solid rgba(238, 244, 248, 0.08);
+    }
+    .mini-orb-spin { transform-origin: 36px 36px; animation: spinSlow 24s linear infinite; }
+    @keyframes spinSlow { to { transform: rotate(360deg); } }
+    .trust-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+    .trust-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 12px; border-radius: 99px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(238, 244, 248, 0.1);
+      font-size: 12px; font-weight: 700; color: #c7d3e2;
+    }
+    .trust-pill i { width: 7px; height: 7px; border-radius: 99px; }
+
+    /* Right Auth Card */
+    .auth-card {
+      position: relative;
+      background: linear-gradient(180deg, #131926, #0d111a);
+      border: 1px solid rgba(238, 244, 248, 0.1);
+      border-top: 4px solid var(--volt);
+      border-radius: 28px;
+      padding: 28px;
+      box-shadow: 0 34px 72px -28px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+      display: grid;
+      gap: 18px;
+      animation: cardPop 0.45s var(--ease) both;
+    }
+    @keyframes cardPop {
+      from { opacity: 0; transform: translateY(18px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .mode-switch {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      padding: 5px; border-radius: 16px;
+      background: #080b11; border: 1px solid rgba(238, 244, 248, 0.08);
+    }
+    .mode-btn {
+      border: 0; border-radius: 12px; padding: 10px;
+      font: inherit; font-size: 13.5px; font-weight: 760; cursor: pointer;
+      background: transparent; color: var(--soft);
+      transition: transform 0.2s var(--spring), background 0.18s, color 0.18s;
+    }
+    .mode-btn.active {
+      background: var(--volt); color: var(--black);
+      box-shadow: 0 3px 0 var(--volt-dark);
+    }
+
+    .google-btn {
+      width: 100%; border: 0; border-radius: 16px;
+      min-height: 52px; padding: 12px 18px;
+      background: #f6f9fc; color: #0b1018;
+      font: inherit; font-size: 14.5px; font-weight: 800;
+      display: inline-flex; align-items: center; justify-content: center; gap: 11px;
+      text-decoration: none; cursor: pointer;
+      box-shadow: 0 4px 0 #c7d1dd;
+      transition: transform 0.2s var(--spring), box-shadow 0.14s, filter 0.15s;
+    }
+    .google-btn:hover { transform: translateY(-2px); filter: brightness(1.02); }
+    .google-btn:active { transform: translateY(4px); box-shadow: none; }
+    .google-btn.disabled { opacity: 0.45; pointer-events: none; }
+
+    .divider {
+      display: flex; align-items: center; gap: 12px;
+      font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--soft);
+    }
+    .divider::before, .divider::after {
+      content: ""; flex: 1; height: 1px; background: rgba(238, 244, 248, 0.1);
+    }
+
+    .field { display: grid; gap: 6px; }
+    .field label { font-size: 12px; font-weight: 760; color: #c7d3e2; }
+    .input-wrap { position: relative; }
+    .field input {
+      width: 100%; padding: 13px 15px; border-radius: 15px;
+      background: #080b12; border: 1.5px solid rgba(238, 244, 248, 0.12);
+      color: var(--ink); font: inherit; font-size: 14.5px;
+      transition: border-color 0.18s, box-shadow 0.18s;
+    }
+    .field input:focus {
+      outline: none; border-color: var(--volt);
+      box-shadow: 0 0 0 3px rgba(0, 245, 184, 0.18);
+    }
+    .pwd-toggle {
+      position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+      border: 0; background: transparent; color: var(--soft);
+      font: inherit; font-size: 11.5px; font-weight: 750; cursor: pointer; padding: 6px 8px;
+    }
+    .pwd-toggle:hover { color: var(--ink); }
+
+    .submit-btn {
+      width: 100%; border: 0; border-radius: 16px;
+      min-height: 54px; padding: 13px 20px;
+      background: var(--volt); color: var(--black);
+      font: inherit; font-size: 15.5px; font-weight: 850; cursor: pointer;
+      box-shadow: 0 4px 0 var(--volt-dark);
+      transition: transform 0.2s var(--spring), box-shadow 0.14s, opacity 0.18s;
+    }
+    .submit-btn:hover { transform: translateY(-2px); }
+    .submit-btn:active { transform: translateY(4px); box-shadow: none; }
+    .submit-btn:disabled { opacity: 0.6; cursor: wait; }
+
+    .alert {
+      padding: 12px 14px; border-radius: 14px; font-size: 13px; font-weight: 600; display: none;
+    }
+    .alert.show { display: block; }
+    .alert.error { background: rgba(255, 93, 108, 0.14); border: 1px solid rgba(255, 93, 108, 0.4); color: #ffb3ba; }
+    .alert.ok { background: rgba(0, 245, 184, 0.12); border: 1px solid rgba(0, 245, 184, 0.35); color: #8afbe0; }
+
+    .back-link { text-align: center; font-size: 13px; color: var(--soft); }
+    .back-link a { color: var(--volt); text-decoration: none; font-weight: 750; }
+    .back-link a:hover { text-decoration: underline; }
+    .hidden { display: none !important; }
+    @media (max-width: 919px) {
+      .brand-side { justify-items: center; text-align: center; }
+      .mini-orb-row, .trust-pills { justify-content: center; }
+      h1 { font-size: 38px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="auth-shell">
+    <!-- Brand Showcase -->
+    <section class="brand-side">
+      <a class="brand-link" href="/welcome">
+        <img src="/app-icon.svg" alt="Apex Lab" width="44" height="44" style="border-radius:13px;box-shadow:0 8px 22px -8px rgba(0,245,184,0.45)" />
+        <span class="brand-word">APEX <span class="brand-pill">LAB</span></span>
+      </a>
+      <h1>Your training telemetry, secured.</h1>
+      <p class="lead">Sign in with Google or email to access your unified Garmin, Fitbit Air, Strava, and Gemini AI command center.</p>
+      <div class="mini-orb-row">
+        <svg viewBox="0 0 72 72" width="54" height="54" aria-hidden="true">
+          <g class="mini-orb-spin">
+            <circle cx="36" cy="36" r="28" fill="none" stroke="#a58bff" stroke-width="6" stroke-linecap="round" pathLength="100" stroke-dasharray="19 81" transform="rotate(-170 36 36)" />
+            <circle cx="36" cy="36" r="28" fill="none" stroke="#ff5d6c" stroke-width="6" stroke-linecap="round" pathLength="100" stroke-dasharray="19 81" transform="rotate(-80 36 36)" />
+            <circle cx="36" cy="36" r="28" fill="none" stroke="#ffb830" stroke-width="6" stroke-linecap="round" pathLength="100" stroke-dasharray="19 81" transform="rotate(10 36 36)" />
+            <circle cx="36" cy="36" r="28" fill="none" stroke="#38d9ff" stroke-width="6" stroke-linecap="round" pathLength="100" stroke-dasharray="19 81" transform="rotate(100 36 36)" />
+          </g>
+          <circle cx="36" cy="36" r="10" fill="#00f5b8" />
+        </svg>
+        <div>
+          <div style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:15px">Unified Sensor Hub</div>
+          <div style="font-size:12.5px;color:#93a4b8">Protected sessions · HttpOnly cookies · Zero mocks</div>
+        </div>
+      </div>
+      <div class="trust-pills">
+        <span class="trust-pill"><i style="background:#00f5b8"></i>Google OAuth 2.0</span>
+        <span class="trust-pill"><i style="background:#a58bff"></i>Scrypt Password Hashing</span>
+        <span class="trust-pill"><i style="background:#38d9ff"></i>30-Day Secure Sessions</span>
+      </div>
+    </section>
+
+    <!-- Sign In / Create Account Card -->
+    <section class="auth-card">
+      <div class="mode-switch" role="tablist" aria-label="Authentication mode">
+        <button type="button" class="mode-btn active" id="tab-login" data-mode="login">Sign In</button>
+        <button type="button" class="mode-btn" id="tab-signup" data-mode="signup">Create Account</button>
+      </div>
+
+      <div id="auth-alert" class="alert" role="alert"></div>
+
+      <a id="google-login-btn" class="google-btn" href="/api/auth/google-login">
+        <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
+          <path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.6-.4-3.9z"/>
+          <path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/>
+          <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/>
+          <path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.1-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/>
+        </svg>
+        <span>Continue with Google</span>
+      </a>
+      <div id="google-hint" class="hidden" style="font-size:11.5px;color:#ffb830;text-align:center;margin-top:-8px">
+        Google OAuth Client ID/Secret not configured yet — use email sign-in below.
+      </div>
+
+      <div class="divider">or continue with email</div>
+
+      <form id="auth-form" style="display:grid;gap:14px" novalidate>
+        <div class="field hidden" id="field-name">
+          <label for="input-name">Full Name</label>
+          <input id="input-name" name="name" type="text" placeholder="Atin Roy" autocomplete="name" />
+        </div>
+        <div class="field">
+          <label for="input-email">Email Address</label>
+          <input id="input-email" name="email" type="email" placeholder="you@example.com" autocomplete="email" required />
+        </div>
+        <div class="field">
+          <label for="input-password">Password</label>
+          <div class="input-wrap">
+            <input id="input-password" name="password" type="password" placeholder="At least 8 characters" autocomplete="current-password" required style="padding-right:64px" />
+            <button type="button" class="pwd-toggle" id="pwd-toggle">Show</button>
+          </div>
+        </div>
+        <button type="submit" class="submit-btn" id="submit-btn">Sign In →</button>
+      </form>
+
+      <div class="back-link">
+        <a href="/welcome">← Back to Apex Lab home</a>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    const nextUrl = params.get('next') || '/app';
+    let mode = params.get('mode') === 'signup' ? 'signup' : 'login';
+
+    const tabLogin = document.getElementById('tab-login');
+    const tabSignup = document.getElementById('tab-signup');
+    const fieldName = document.getElementById('field-name');
+    const inputName = document.getElementById('input-name');
+    const inputEmail = document.getElementById('input-email');
+    const inputPwd = document.getElementById('input-password');
+    const submitBtn = document.getElementById('submit-btn');
+    const alertBox = document.getElementById('auth-alert');
+    const googleBtn = document.getElementById('google-login-btn');
+    const googleHint = document.getElementById('google-hint');
+
+    googleBtn.href = `/api/auth/google-login?next=${encodeURIComponent(nextUrl)}`;
+
+    function showAlert(msg, type = 'error') {
+      alertBox.textContent = msg;
+      alertBox.className = `alert show ${type}`;
+    }
+
+    function setMode(nextMode) {
+      mode = nextMode;
+      const isSignup = mode === 'signup';
+      tabLogin.classList.toggle('active', !isSignup);
+      tabSignup.classList.toggle('active', isSignup);
+      fieldName.classList.toggle('hidden', !isSignup);
+      inputName.required = isSignup;
+      inputPwd.autocomplete = isSignup ? 'new-password' : 'current-password';
+      inputPwd.placeholder = isSignup ? 'Create password (min 8 chars)' : 'Enter your password';
+      submitBtn.textContent = isSignup ? 'Create Account →' : 'Sign In →';
+      alertBox.className = 'alert';
+    }
+
+    tabLogin.addEventListener('click', () => setMode('login'));
+    tabSignup.addEventListener('click', () => setMode('signup'));
+    document.getElementById('pwd-toggle').addEventListener('click', (e) => {
+      const show = inputPwd.type === 'password';
+      inputPwd.type = show ? 'text' : 'password';
+      e.target.textContent = show ? 'Hide' : 'Show';
+    });
+
+    setMode(mode);
+
+    const errParam = params.get('error');
+    if (errParam) {
+      const nice = {
+        access_denied: 'Google sign-in was cancelled.',
+        invalid_state: 'Security check expired. Please try signing in with Google again.',
+        missing_code: 'Google did not return an authorization code. Try again.',
+        google_not_configured: 'Google OAuth credentials are not configured on this server.',
+      }[errParam] || errParam;
+      showAlert(nice, 'error');
+    }
+
+    // Check auth config & redirect immediately if already signed in
+    fetch('/api/auth/config')
+      .then((r) => r.json())
+      .then((cfg) => {
+        if (!cfg.googleLoginEnabled) {
+          googleBtn.classList.add('disabled');
+          googleHint.classList.remove('hidden');
+        }
+      })
+      .catch(() => {});
+
+    fetch('/api/auth/me')
+      .then((r) => r.json())
+      .then((me) => {
+        if (me && me.authenticated) location.replace(nextUrl);
+      })
+      .catch(() => {});
+
+    document.getElementById('auth-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      alertBox.className = 'alert';
+      submitBtn.disabled = true;
+      const prev = submitBtn.textContent;
+      submitBtn.textContent = mode === 'signup' ? 'Creating account...' : 'Signing in...';
+      try {
+        const endpoint = mode === 'signup' ? '/api/auth/register' : '/api/auth/login';
+        const payload = mode === 'signup'
+          ? { name: inputName.value.trim(), email: inputEmail.value.trim(), password: inputPwd.value }
+          : { email: inputEmail.value.trim(), password: inputPwd.value };
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          showAlert(data.error || 'Authentication failed. Please check your details.', 'error');
+          submitBtn.disabled = false;
+          submitBtn.textContent = prev;
+          return;
+        }
+        showAlert(mode === 'signup' ? 'Account created! Launching Apex Lab...' : 'Signed in! Redirecting...', 'ok');
+        const safeNext = nextUrl.startsWith('/') && !nextUrl.startsWith('//') ? nextUrl : '/app';
+        setTimeout(() => location.replace(safeNext), 260);
+      } catch (err) {
+        showAlert('Network error. Please try again.', 'error');
+        submitBtn.disabled = false;
+        submitBtn.textContent = prev;
+      }
+    });
+  </script>
+</body>
+</html>

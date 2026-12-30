@@ -1,0 +1,17 @@
+{
+  "name": "apex-strava-lab",
+  "version": "1.0.0",
+  "description": "Apex Performance Lab with Strava OAuth 2.0 backend",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "cookie-parser": "^1.4.6",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2"
+  }
+}

@@ -1,0 +1,1805 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Apex Performance Lab — Your Long Run Knows About Your Lifts</title>
+  <link rel="icon" type="image/svg+xml" href="/app-icon.svg" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap"
+    rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --night: #080a0e;
+      --panel: #10141c;
+      --ink: #eef4f8;
+      --soft: #93a4b8;
+      --black: #081214;
+      --volt: #00f5b8;
+      --volt-dark: #00a37b;
+      --violet: #a58bff;
+      --orange: #ff5d6c;
+      --yellow: #ffb830;
+      --blue: #38d9ff;
+      --spring: cubic-bezier(.3, 1.45, .5, 1);
+      --ease: cubic-bezier(.2, .8, .2, 1);
+      --gut: max(22px, 5vw);
+    }
+
+    * {
+      box-sizing: border-box;
+      min-width: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 84px;
+    }
+
+    body {
+      margin: 0;
+      background: var(--night);
+      color: var(--ink);
+      font: 17px/1.5 'Plus Jakarta Sans', system-ui, sans-serif;
+      overflow-x: clip;
+      font-variant-numeric: tabular-nums;
+    }
+
+    h1,
+    h2,
+    h3,
+    p,
+    ul {
+      margin: 0;
+      padding: 0;
+    }
+
+    ul {
+      list-style: none;
+    }
+
+    a {
+      color: inherit;
+    }
+
+    svg {
+      display: block;
+      max-width: 100%;
+    }
+
+    h1,
+    h2,
+    .logo,
+    .fig {
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+      font-weight: 700;
+      letter-spacing: -0.045em;
+      line-height: 0.94;
+      text-wrap: balance;
+    }
+
+    h1 {
+      font-size: clamp(44px, 6.2vw, 88px);
+    }
+
+    h2 {
+      font-size: clamp(36px, 5vw, 72px);
+    }
+
+    h3 {
+      font-size: 21px;
+      font-weight: 780;
+      line-height: 1.2;
+    }
+
+    .logo {
+      font-size: 24px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .fig {
+      font-size: clamp(60px, 8vw, 114px);
+      line-height: 0.85;
+    }
+
+    .lead {
+      font-size: clamp(18px, 1.55vw, 21px);
+      line-height: 1.48;
+      max-width: 46ch;
+    }
+
+    .small {
+      font-size: 14px;
+      color: var(--soft);
+    }
+
+    /* Tactile 3D buttons */
+    .btn,
+    button.chip {
+      font: inherit;
+      font-weight: 760;
+      border: 0;
+      border-radius: 17px;
+      min-height: 48px;
+      padding: 11px 22px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-decoration: none;
+      color: var(--ink);
+      background: rgba(255, 255, 255, 0.12);
+      transition: transform .24s var(--spring), box-shadow .14s, background .18s;
+    }
+
+    .btn.go {
+      background: var(--volt);
+      color: var(--black);
+      min-height: 60px;
+      padding-inline: 30px;
+      font-size: 19px;
+      box-shadow: 0 5px var(--volt-dark);
+    }
+
+    .btn.dark {
+      background: var(--black);
+      color: var(--volt);
+      min-height: 60px;
+      padding-inline: 30px;
+      font-size: 19px;
+      box-shadow: 0 5px rgba(0, 0, 0, 0.35);
+    }
+
+    .btn.go:hover,
+    .btn.dark:hover {
+      transform: translateY(-2px);
+    }
+
+    .btn.go:active,
+    .btn.dark:active {
+      transform: translateY(5px);
+      box-shadow: none;
+    }
+
+    /* Sticky Header */
+    .nav-wrap {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(8, 10, 14, 0.84);
+      backdrop-filter: blur(18px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    header {
+      max-width: 1320px;
+      margin: auto;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      padding: 12px var(--gut);
+    }
+
+    header nav {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      margin-left: auto;
+      font-size: 15px;
+      font-weight: 650;
+    }
+
+    header nav a {
+      text-decoration: none;
+      color: #e6ebdf;
+      transition: color .18s;
+    }
+
+    header nav a:hover {
+      color: var(--volt);
+    }
+
+    header .cta-sm {
+      background: var(--volt);
+      color: var(--black);
+      padding: 10px 18px;
+      min-height: 42px;
+      border-radius: 14px;
+      font-weight: 800;
+      font-size: 15px;
+      box-shadow: 0 4px var(--volt-dark);
+      text-decoration: none;
+      transition: transform .22s var(--spring), box-shadow .14s;
+    }
+
+    header .cta-sm:active {
+      transform: translateY(4px);
+      box-shadow: none;
+    }
+
+    @media (max-width: 820px) {
+      header nav a.hide-sm {
+        display: none;
+      }
+    }
+
+    .band {
+      padding: clamp(72px, 9vw, 132px) var(--gut);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .in {
+      max-width: 1240px;
+      margin: auto;
+      display: grid;
+      gap: clamp(36px, 5vw, 72px);
+      align-items: center;
+    }
+
+    @media (min-width: 900px) {
+      .in.two {
+        grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      }
+    }
+
+    .say {
+      display: grid;
+      gap: 22px;
+      justify-items: start;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+    }
+
+    /* BAND 1: HERO */
+    #top {
+      padding: clamp(44px, 5vw, 74px) var(--gut) clamp(36px, 5vw, 60px);
+      background: radial-gradient(65% 60% at 68% 68%, #064037, #080a0e 72%);
+      min-height: min(820px, calc(100vh - 68px));
+      display: grid;
+      align-items: center;
+    }
+
+    .hero-live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 99px;
+      background: rgba(0, 245, 184, 0.12);
+      border: 1px solid rgba(0, 245, 184, 0.35);
+      color: var(--volt);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .hero-live-pill .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 99px;
+      background: var(--volt);
+      animation: blinkDot 1.6s ease-in-out infinite alternate;
+    }
+
+    @keyframes blinkDot {
+      to {
+        opacity: 0.25;
+        transform: scale(0.8);
+      }
+    }
+
+    .arena {
+      position: relative;
+      display: grid;
+      place-items: center;
+      gap: 18px;
+      min-height: 560px;
+      perspective: 1100px;
+    }
+
+    .apex-orbital {
+      position: absolute;
+      width: min(122%, 620px);
+      max-width: none;
+      overflow: visible;
+      pointer-events: auto;
+      transition: transform 0.25s ease-out;
+    }
+
+    .apex-orbital .orb-reticle {
+      transform-origin: 300px 300px;
+      animation: orbSpin 56s linear infinite;
+    }
+
+    .apex-orbital .orb-reticle-inner {
+      transform-origin: 300px 300px;
+      animation: orbSpinRev 38s linear infinite;
+    }
+
+    .apex-orbital .orb-arc {
+      fill: none;
+      stroke-width: 14;
+      stroke-linecap: round;
+      cursor: pointer;
+      transition: stroke-width 0.3s var(--spring), stroke-opacity 0.22s ease, opacity 0.22s ease, filter 0.25s ease;
+    }
+
+    .apex-orbital .orb-arc.is-active,
+    .apex-orbital .orb-arc:hover {
+      stroke-width: 22;
+      stroke-opacity: 1 !important;
+      filter: drop-shadow(0 0 18px currentColor);
+    }
+
+    .apex-orbital.has-active .orb-arc:not(.is-active) {
+      opacity: 0.28;
+    }
+
+    .apex-orbital .orb-beacon {
+      transform-origin: 300px 300px;
+      animation: orbSpin linear infinite;
+      pointer-events: none;
+    }
+
+    @keyframes orbSpin {
+      from {
+        transform: rotate(0deg);
+      }
+
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    @keyframes orbSpinRev {
+      from {
+        transform: rotate(360deg);
+      }
+
+      to {
+        transform: rotate(0deg);
+      }
+    }
+
+    .orb-pills {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .orb-pill {
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(11, 16, 24, 0.82);
+      backdrop-filter: blur(10px);
+      color: var(--ink);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 760;
+      padding: 6px 12px;
+      border-radius: 99px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: transform 0.22s var(--spring), border-color 0.2s, background 0.2s, color 0.2s;
+    }
+
+    .orb-pill i {
+      width: 8px;
+      height: 8px;
+      border-radius: 99px;
+      display: inline-block;
+    }
+
+    .orb-pill:hover,
+    .orb-pill.is-active {
+      transform: translateY(-2px);
+      border-color: var(--pill-col, var(--volt));
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    /* Titanium Phone Mockup */
+    .phone {
+      position: relative;
+      z-index: 2;
+      width: min(76vw, 310px);
+      border-radius: 44px;
+      padding: 10px;
+      background: linear-gradient(135deg, #5a6156, #1b1f1a 30%, #0a0c0a 70%, #454b41);
+      box-shadow: 0 42px 80px -22px #000, 0 0 0 1px rgba(255, 255, 255, 0.08);
+      animation: floatPhone 5.5s ease-in-out infinite;
+    }
+
+    @keyframes floatPhone {
+
+      0%,
+      100% {
+        transform: translateY(0);
+      }
+
+      50% {
+        transform: translateY(-10px);
+      }
+    }
+
+    .phone-screen {
+      border-radius: 35px;
+      padding: 20px 16px 14px;
+      background: radial-gradient(80% 45% at 50% 10%, #093433, #0b0f17 65%);
+      display: grid;
+      gap: 12px;
+    }
+
+    .phone-greeting {
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+      font-weight: 850;
+      font-size: 24px;
+      line-height: 1.02;
+      letter-spacing: -0.03em;
+    }
+
+    .phone-date {
+      font-size: 11px;
+      color: var(--soft);
+      margin-top: 2px;
+    }
+
+    .phone-ring {
+      position: relative;
+      display: grid;
+      place-items: center;
+      margin: 2px auto;
+      width: 174px;
+      height: 174px;
+    }
+
+    .phone-dial .pd-arc {
+      fill: none;
+      stroke-linecap: round;
+      cursor: pointer;
+      transition: stroke-width 0.25s var(--spring), opacity 0.2s, filter 0.2s;
+    }
+
+    .phone-dial.has-active .pd-arc:not(.is-active) {
+      opacity: 0.28;
+    }
+
+    .phone-dial .pd-arc.is-active,
+    .phone-dial .pd-arc:hover {
+      stroke-width: 13;
+      filter: drop-shadow(0 0 9px currentColor);
+    }
+
+    .phone-dial .pd-reticle {
+      transform-origin: 90px 90px;
+      animation: orbSpin 42s linear infinite;
+    }
+
+    .phone-score {
+      position: absolute;
+      text-align: center;
+      pointer-events: none;
+      padding: 0 12px;
+    }
+
+    .phone-score strong {
+      font-size: 40px;
+      font-weight: 900;
+      line-height: 1;
+      display: block;
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+      transition: color 0.2s;
+    }
+
+    .phone-score span {
+      font-size: 10.5px;
+      color: var(--ink);
+      opacity: 0.9;
+      font-weight: 700;
+      display: block;
+      margin-top: 2px;
+    }
+
+    .phone-tiles {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .ptile {
+      border-radius: 16px;
+      padding: 10px 11px;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: transform .22s var(--spring);
+    }
+
+    .ptile:hover {
+      transform: scale(1.04);
+    }
+
+    .ptile .badge {
+      width: 24px;
+      height: 24px;
+      border-radius: 99px;
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      font-weight: 900;
+      color: var(--black);
+      flex-shrink: 0;
+    }
+
+    .ptile b {
+      display: block;
+      font-size: 12px;
+      line-height: 1.1;
+    }
+
+    .ptile small {
+      display: block;
+      font-size: 10px;
+      opacity: 0.78;
+    }
+
+    .ptile.v {
+      background: rgba(165, 139, 255, 0.22);
+    }
+
+    .ptile.v .badge {
+      background: var(--violet);
+    }
+
+    .ptile.o {
+      background: rgba(255, 93, 108, 0.22);
+    }
+
+    .ptile.o .badge {
+      background: var(--orange);
+    }
+
+    .ptile.y {
+      background: rgba(255, 184, 48, 0.2);
+    }
+
+    .ptile.y .badge {
+      background: var(--yellow);
+    }
+
+    .ptile.b {
+      background: rgba(56, 217, 255, 0.2);
+    }
+
+    .ptile.b .badge {
+      background: var(--blue);
+    }
+
+    .phone-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding-top: 10px;
+      margin-top: 2px;
+      font-size: 10px;
+      color: var(--soft);
+    }
+
+    .phone-foot .active {
+      background: var(--volt);
+      color: var(--black);
+      font-weight: 850;
+      padding: 5px 10px;
+      border-radius: 12px;
+    }
+
+    /* BAND 2: ELECTRIC IRIS — OVERNIGHT RECOVERY & WAVEFORM */
+    #ready {
+      background: radial-gradient(90% 90% at 82% 12%, #3d2b8f, #130e2f 68%);
+    }
+
+    .bio-wave-card {
+      width: min(100%, 440px);
+      justify-self: center;
+      background: rgba(11, 14, 26, 0.72);
+      border: 1px solid rgba(165, 139, 255, 0.35);
+      border-radius: 28px;
+      padding: 24px;
+      backdrop-filter: blur(18px);
+      box-shadow: 0 28px 60px -24px rgba(0, 0, 0, 0.8);
+      display: grid;
+      gap: 18px;
+    }
+
+    .ecg-path {
+      fill: none;
+      stroke: #00f5b8;
+      stroke-width: 3.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 420;
+      stroke-dashoffset: 420;
+      animation: drawEcg 3.2s ease-in-out infinite;
+      filter: drop-shadow(0 0 8px rgba(0, 245, 184, 0.55));
+    }
+
+    @keyframes drawEcg {
+      0% {
+        stroke-dashoffset: 420;
+        opacity: 0.4;
+      }
+
+      55% {
+        stroke-dashoffset: 0;
+        opacity: 1;
+      }
+
+      100% {
+        stroke-dashoffset: -420;
+        opacity: 0.4;
+      }
+    }
+
+    .eq-stages {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      height: 92px;
+    }
+
+    .eq-col {
+      display: grid;
+      grid-template-rows: 1fr auto;
+      justify-items: center;
+      align-items: end;
+      gap: 6px;
+      height: 100%;
+    }
+
+    .eq-bar {
+      width: 100%;
+      min-height: 16px;
+      border-radius: 10px;
+      transform-origin: bottom;
+      animation: eqPulse 2.4s var(--ease) infinite alternate;
+    }
+
+    @keyframes eqPulse {
+      from {
+        transform: scaleY(0.72);
+      }
+
+      to {
+        transform: scaleY(1);
+      }
+    }
+
+    .eq-col span {
+      font-size: 11px;
+      font-weight: 700;
+      color: #c7d0e2;
+    }
+
+    .dials {
+      display: grid;
+      gap: 20px;
+      width: 100%;
+      max-width: 500px;
+    }
+
+    .dials label {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      font-weight: 680;
+      font-size: 17px;
+      gap: 8px;
+    }
+
+    .dials input[type=range] {
+      grid-column: 1 / -1;
+      -webkit-appearance: none;
+      appearance: none;
+      height: 10px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.18);
+      cursor: pointer;
+    }
+
+    .dials input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #00f5b8;
+      box-shadow: 0 3px 14px rgba(0, 245, 184, 0.55);
+      transition: transform .18s var(--spring);
+    }
+
+    .dials input[type=range]::-webkit-slider-thumb:active {
+      transform: scale(1.2);
+    }
+
+    .score-readout {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      flex-wrap: wrap;
+    }
+
+    .score-readout .fig {
+      color: var(--volt);
+      transition: color .3s;
+    }
+
+    /* BAND 3: SIGNAL CORAL — LIVE AI WORKOUT PARSER SCANNER */
+    #lift {
+      background: radial-gradient(90% 90% at 60% 0%, #ff8591, #e8455a);
+      color: var(--black);
+    }
+
+    #lift .small {
+      color: rgba(8, 18, 20, 0.75);
+    }
+
+    .scanner-card {
+      width: 100%;
+      max-width: 520px;
+      justify-self: center;
+      background: #0c1018;
+      color: #eef4f8;
+      border-radius: 26px;
+      padding: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 28px 60px -24px rgba(0, 0, 0, 0.65);
+      display: grid;
+      gap: 14px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .scan-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .scan-tab {
+      border: 0;
+      border-radius: 12px;
+      padding: 7px 14px;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 750;
+      cursor: pointer;
+      background: rgba(255, 255, 255, 0.08);
+      color: #cbd5e1;
+      transition: transform .2s var(--spring), background .18s, color .18s;
+    }
+
+    .scan-tab.active,
+    .scan-tab:hover {
+      background: #00f5b8;
+      color: #081214;
+      transform: translateY(-1px);
+    }
+
+    .scan-raw-box {
+      position: relative;
+      overflow: hidden;
+      background: #07090e;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      padding: 14px 16px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+      line-height: 1.65;
+      color: #a9b9ce;
+    }
+
+    .scan-beam {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 3px;
+      top: -10px;
+      background: linear-gradient(90deg, transparent, #00f5b8, transparent);
+      box-shadow: 0 0 18px 4px rgba(0, 245, 184, 0.45);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .scan-raw-box.scanning .scan-beam {
+      animation: beamSweep 0.9s cubic-bezier(.4, 0, .2, 1) forwards;
+    }
+
+    @keyframes beamSweep {
+      0% {
+        top: 0%;
+        opacity: 1;
+      }
+
+      90% {
+        top: 100%;
+        opacity: 1;
+      }
+
+      100% {
+        top: 105%;
+        opacity: 0;
+      }
+    }
+
+    .scan-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      min-height: 58px;
+      align-content: start;
+    }
+
+    .scan-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 99px;
+      font-size: 11.5px;
+      font-weight: 750;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #eef4f8;
+      animation: tagPop 0.36s var(--spring) both;
+    }
+
+    .scan-tag b {
+      color: #00f5b8;
+      font-weight: 800;
+    }
+
+    @keyframes tagPop {
+      from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.86);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .muscle-bars {
+      display: grid;
+      gap: 8px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .m-row {
+      display: grid;
+      grid-template-columns: 78px 1fr 34px;
+      gap: 10px;
+      align-items: center;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    .m-track {
+      height: 8px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+    }
+
+    .m-track i {
+      display: block;
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.65s var(--spring);
+    }
+
+    /* BAND 4: BLUE RUNNING & BIOMECHANICS */
+    #run {
+      background: linear-gradient(#a5e6ff, #38d9ff 58%, #1e88c5 100%);
+      color: var(--black);
+      padding-bottom: 0;
+    }
+
+    .race-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .race-pill {
+      border: 0;
+      border-radius: 14px;
+      padding: 10px 18px;
+      font: inherit;
+      font-weight: 800;
+      font-size: 15px;
+      cursor: pointer;
+      background: rgba(18, 21, 18, 0.14);
+      color: var(--black);
+      transition: transform .2s var(--spring), background .18s, color .18s;
+    }
+
+    .race-pill.active,
+    .race-pill:hover {
+      background: var(--black);
+      color: #fff;
+      transform: translateY(-2px);
+    }
+
+    .run-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px;
+      width: 100%;
+    }
+
+    .run-stat {
+      background: rgba(18, 21, 18, 0.9);
+      color: var(--ink);
+      border-radius: 18px;
+      padding: 14px 16px;
+    }
+
+    .run-stat span {
+      font-size: 11px;
+      color: var(--blue);
+      text-transform: uppercase;
+      font-weight: 750;
+      letter-spacing: 0.05em;
+    }
+
+    .run-stat strong {
+      display: block;
+      font-size: 24px;
+      font-weight: 880;
+      margin-top: 2px;
+    }
+
+    .hills-svg {
+      width: 100%;
+      height: 220px;
+      display: block;
+      margin-top: 32px;
+    }
+
+    .hills-svg path {
+      transition: d 0.7s var(--spring);
+    }
+
+    /* BAND 5: AI COACH (DARK + VOLT) */
+    #coach {
+      background: radial-gradient(70% 90% at 88% 96%, #064037, #0a0e14 70%);
+    }
+
+    .chat-box {
+      display: grid;
+      gap: 14px;
+      max-width: 520px;
+      width: 100%;
+    }
+
+    .bubble {
+      padding: 16px 20px;
+      border-radius: 22px;
+      font-size: 15.5px;
+      line-height: 1.45;
+      max-width: 92%;
+    }
+
+    .bubble.user {
+      background: rgba(255, 255, 255, 0.1);
+      justify-self: end;
+      border-bottom-right-radius: 6px;
+    }
+
+    .bubble.ai {
+      background: var(--volt);
+      color: var(--black);
+      font-weight: 650;
+      justify-self: start;
+      border-bottom-left-radius: 6px;
+      box-shadow: 0 12px 30px -14px rgba(0, 245, 184, 0.5);
+    }
+
+    /* BAND 6: WORLDS GRID */
+    #worlds {
+      background: var(--night);
+    }
+
+    .worlds-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 18px;
+      width: 100%;
+    }
+
+    .world-card {
+      text-decoration: none;
+      border-radius: 24px;
+      padding: 26px 22px;
+      display: grid;
+      gap: 10px;
+      align-content: start;
+      color: var(--black);
+      transition: transform .26s var(--spring), box-shadow .24s;
+      box-shadow: 0 6px rgba(0, 0, 0, 0.35);
+    }
+
+    .world-card:hover {
+      transform: translateY(-6px) rotate(-0.6deg);
+      box-shadow: 0 18px 36px -14px rgba(0, 0, 0, 0.7);
+    }
+
+    .world-card span {
+      font-size: 12px;
+      font-weight: 850;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      opacity: 0.72;
+    }
+
+    .world-card h3 {
+      font-size: 26px;
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+      font-weight: 880;
+      letter-spacing: -0.03em;
+    }
+
+    .world-card p {
+      font-size: 14.5px;
+      line-height: 1.4;
+      opacity: 0.85;
+    }
+
+    .w-volt {
+      background: var(--volt);
+    }
+
+    .w-violet {
+      background: var(--violet);
+    }
+
+    .w-orange {
+      background: var(--orange);
+    }
+
+    .w-blue {
+      background: var(--blue);
+    }
+
+    .w-yellow {
+      background: var(--yellow);
+    }
+
+    /* FINAL CTA BAND */
+    #cta {
+      background: var(--volt);
+      color: var(--black);
+      text-align: center;
+    }
+
+    #cta .in {
+      justify-items: center;
+    }
+
+    footer {
+      background: var(--night);
+      padding: 36px var(--gut);
+      text-align: center;
+      color: var(--soft);
+      font-size: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    /* Scroll reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity .65s var(--ease), transform .65s var(--spring);
+    }
+
+    .reveal.in-view {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+
+      *,
+      *::before,
+      *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="nav-wrap">
+    <header>
+      <a class="logo" href="/welcome">
+        <img src="/app-icon.svg" alt="Apex Lab" width="34" height="34" style="border-radius:10px;box-shadow:0 4px 16px -6px rgba(0,245,184,0.45)" />
+        <span style="display:inline-flex;align-items:center;gap:6px">
+          <span>APEX</span>
+          <span style="background:#00f5b8;color:#081214;font-size:10px;font-weight:800;letter-spacing:0.08em;padding:3px 6px;border-radius:6px;line-height:1;font-family:'Plus Jakarta Sans',sans-serif">LAB</span>
+        </span>
+      </a>
+      <nav>
+        <a class="hide-sm" href="#ready">Recovery</a>
+        <a class="hide-sm" href="#lift">Strength</a>
+        <a class="hide-sm" href="#run">Biomechanics</a>
+        <a class="hide-sm" href="#worlds">Inside the Lab</a>
+        <a class="hide-sm" id="nav-signin-link" href="/login">Sign In</a>
+        <a class="cta-sm" id="nav-cta-btn" data-app-link href="/login?mode=signup">Get Started</a>
+      </nav>
+    </header>
+  </div>
+
+  <!-- HERO BAND -->
+  <section id="top" class="band">
+    <div class="in two">
+      <div class="say">
+        <div class="hero-live-pill">
+          <span class="dot"></span>
+          <span id="live-status-text">Garmin + Strava + Fitbit Air • Real Data Only</span>
+        </div>
+        <h1>Train smarter across every signal.</h1>
+        <p class="lead">Apex Performance Lab merges your Garmin dynamics, Fitbit Air sleep telemetry, and Strava
+          sessions into one unified command center — with real-time AI coaching.</p>
+        <div class="actions">
+          <a class="btn go" data-app-link href="/app">Launch Dashboard →</a>
+          <a class="btn" data-app-link data-view="aurasync" href="/app?view=aurasync">Live Telemetry</a>
+          <span class="small">100% live API data. Zero mocks.</span>
+        </div>
+      </div>
+
+      <div class="arena" id="hero-arena">
+        <!-- Interactive 4-Sector Precision Telemetry Orbital -->
+        <svg class="apex-orbital" id="hero-orbital" viewBox="0 0 600 600"
+          aria-label="Interactive Apex 4-signal orbital">
+          <!-- Rotating outer degree reticle -->
+          <circle class="orb-reticle" cx="300" cy="300" r="278" fill="none" stroke="rgba(255,255,255,0.14)"
+            stroke-width="2" stroke-dasharray="2 14" />
+          <circle class="orb-reticle" cx="300" cy="300" r="278" fill="none" stroke="rgba(0,245,184,0.28)"
+            stroke-width="5" stroke-dasharray="2 143.5" />
+          <!-- Counter-rotating inner telemetry ring -->
+          <circle class="orb-reticle-inner" cx="300" cy="300" r="196" fill="none" stroke="rgba(255,255,255,0.1)"
+            stroke-width="1.5" stroke-dasharray="5 13" />
+          <!-- Faint radial crosshairs -->
+          <line x1="300" y1="16" x2="300" y2="584" stroke="rgba(255,255,255,0.04)" stroke-width="1" />
+          <line x1="16" y1="300" x2="584" y2="300" stroke="rgba(255,255,255,0.04)" stroke-width="1" />
+          <!-- 4 Interactive Segmented Orbital Arcs -->
+          <circle class="orb-arc" data-sector="recovery" cx="300" cy="300" r="238" stroke="#a58bff" color="#a58bff"
+            stroke-opacity="0.72" pathLength="100" stroke-dasharray="20 80" transform="rotate(-172 300 300)" />
+          <circle class="orb-arc" data-sector="strength" cx="300" cy="300" r="238" stroke="#ff5d6c" color="#ff5d6c"
+            stroke-opacity="0.72" pathLength="100" stroke-dasharray="20 80" transform="rotate(-82 300 300)" />
+          <circle class="orb-arc" data-sector="load" cx="300" cy="300" r="238" stroke="#ffb830" color="#ffb830"
+            stroke-opacity="0.72" pathLength="100" stroke-dasharray="20 80" transform="rotate(8 300 300)" />
+          <circle class="orb-arc" data-sector="biomech" cx="300" cy="300" r="238" stroke="#38d9ff" color="#38d9ff"
+            stroke-opacity="0.74" pathLength="100" stroke-dasharray="20 80" transform="rotate(98 300 300)" />
+          <!-- Orbiting live signal beacons -->
+          <g class="orb-beacon" style="animation-duration:13s">
+            <circle cx="300" cy="62" r="6" fill="#00f5b8" style="filter:drop-shadow(0 0 10px #00f5b8)" />
+          </g>
+          <g class="orb-beacon" style="animation-duration:19s;animation-direction:reverse;animation-delay:-6s">
+            <circle cx="300" cy="104" r="4.5" fill="#38d9ff" style="filter:drop-shadow(0 0 8px #38d9ff)" />
+          </g>
+        </svg>
+
+        <!-- Floating Live Dashboard Phone Preview -->
+        <div class="phone">
+          <div class="phone-screen">
+            <div>
+              <div class="phone-greeting" id="phone-greeting">Good morning</div>
+              <div class="phone-date" id="phone-date">Live Athlete Telemetry</div>
+            </div>
+            <div class="phone-ring">
+              <svg class="phone-dial" id="phone-dial" viewBox="0 0 180 180" width="174" height="174"
+                aria-label="Apex segmented telemetry ring">
+                <circle class="pd-reticle" cx="90" cy="90" r="84" fill="none" stroke="rgba(255,255,255,0.16)"
+                  stroke-width="1.5" stroke-dasharray="2 7" />
+                <circle cx="90" cy="90" r="56" fill="#0a0f16" stroke="rgba(255,255,255,0.08)" stroke-width="1" />
+                <circle class="pd-arc" data-sector="recovery" cx="90" cy="90" r="69" stroke="#a58bff" color="#a58bff"
+                  stroke-width="9" pathLength="100" stroke-dasharray="20 80" transform="rotate(-172 90 90)" />
+                <circle class="pd-arc" data-sector="strength" cx="90" cy="90" r="69" stroke="#ff5d6c" color="#ff5d6c"
+                  stroke-width="9" pathLength="100" stroke-dasharray="20 80" transform="rotate(-82 90 90)" />
+                <circle class="pd-arc" data-sector="load" cx="90" cy="90" r="69" stroke="#ffb830" color="#ffb830"
+                  stroke-width="9" pathLength="100" stroke-dasharray="20 80" transform="rotate(8 90 90)" />
+                <circle class="pd-arc" data-sector="biomech" cx="90" cy="90" r="69" stroke="#38d9ff" color="#38d9ff"
+                  stroke-width="9" pathLength="100" stroke-dasharray="20 80" transform="rotate(98 90 90)" />
+              </svg>
+              <div class="phone-score">
+                <strong id="phone-score-val">—</strong>
+                <span id="phone-score-label">Syncing live...</span>
+              </div>
+            </div>
+            <div class="phone-tiles">
+              <a class="ptile v" href="/?view=aurasync"><span class="badge">✓</span><span><b>AuraSync</b><small
+                    id="pt-sleep">Fitbit Air</small></span></a>
+              <a class="ptile o" href="/?view=exercises"><span class="badge">✓</span><span><b>Strength</b><small
+                    id="pt-ex">AI Exercises</small></span></a>
+              <a class="ptile y" href="/?view=sessions"><span class="badge">✓</span><span><b>Sessions</b><small
+                    id="pt-acwr">Garmin+Strava</small></span></a>
+              <a class="ptile b" href="/?view=biomechanics"><span class="badge">✓</span><span><b>Biomech</b><small
+                    id="pt-vo2">VO2 Max</small></span></a>
+            </div>
+            <div style="background:rgba(255,255,255,0.05);border-radius:16px;padding:11px 12px">
+              <div style="font-size:10px;color:#93a4b8;text-transform:uppercase;font-weight:700">Today's Live Directive
+              </div>
+              <div id="phone-directive" style="font-size:12px;line-height:1.3;margin-top:3px;color:#eef4f8">Loading live
+                Garmin &amp; Fitbit Air guidance...</div>
+            </div>
+            <div class="phone-foot">
+              <span class="active">Home</span>
+              <span>Aura</span>
+              <span>Lift</span>
+              <span>Bio</span>
+              <span>AI</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive Pillar Selector Pills -->
+        <div class="orb-pills" role="tablist" aria-label="Inspect Apex signal pillar">
+          <button class="orb-pill" data-sector="recovery" style="--pill-col:#a58bff"><i
+              style="background:#a58bff"></i>Recovery</button>
+          <button class="orb-pill" data-sector="strength" style="--pill-col:#ff5d6c"><i
+              style="background:#ff5d6c"></i>Strength</button>
+          <button class="orb-pill" data-sector="load" style="--pill-col:#ffb830"><i
+              style="background:#ffb830"></i>Load</button>
+          <button class="orb-pill" data-sector="biomech" style="--pill-col:#38d9ff"><i
+              style="background:#38d9ff"></i>Biomech</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BAND 2: ELECTRIC IRIS — OVERNIGHT RECOVERY & WAVEFORM -->
+  <section id="ready" class="band">
+    <div class="in two reveal">
+      <div class="say">
+        <h2>Decode your overnight recovery.</h2>
+        <p class="lead">Cross-checking Fitbit Air sleep stages, HRV entropy, and skin temperature against Garmin Body
+          Battery &amp; stress. Dial in your morning baseline:</p>
+        <div class="dials">
+          <label><span>Sleep Duration</span><span id="sim-sleep-out">6h 30m</span>
+            <input id="sim-sleep" type="range" min="3" max="10" step="0.5" value="6.5" />
+          </label>
+          <label><span>HRV Delta</span><span id="sim-hrv-out">+4 ms</span>
+            <input id="sim-hrv" type="range" min="-20" max="20" step="1" value="4" />
+          </label>
+          <label><span>Load &amp; Stress</span><span id="sim-stress-out">4 / 10</span>
+            <input id="sim-stress" type="range" min="1" max="10" step="1" value="4" />
+          </label>
+        </div>
+        <div class="score-readout">
+          <div class="fig" id="sim-score">73</div>
+          <div>
+            <h3 id="sim-verdict">Hold steady today</h3>
+            <p class="small" id="sim-advice">Balances dual-device recovery with acute workload and 7-day sleep debt.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bio-wave-card" aria-hidden="true">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:12px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:#a58bff">Live
+            HRV Waveform</span>
+          <span id="wave-hrv-pill" style="font-size:12px;font-weight:800;color:#00f5b8">48.1 ms • Entropy 2.94</span>
+        </div>
+        <svg viewBox="0 0 380 86" width="100%" height="86">
+          <path d="M0,46 H380" stroke="rgba(255,255,255,0.08)" stroke-dasharray="4 4" />
+          <path class="ecg-path"
+            d="M0,48 L36,48 L48,36 L58,56 L72,14 L84,74 L96,42 L112,48 L158,48 L170,38 L180,54 L194,18 L206,70 L218,44 L234,48 L280,48 L294,35 L304,55 L318,16 L330,72 L342,42 L380,48" />
+        </svg>
+        <div class="eq-stages">
+          <div class="eq-col">
+            <div class="eq-bar" style="height:44%;background:#38d9ff;animation-delay:.1s"></div><span>Deep</span>
+          </div>
+          <div class="eq-col">
+            <div class="eq-bar" style="height:56%;background:#a58bff;animation-delay:.4s"></div><span>REM</span>
+          </div>
+          <div class="eq-col">
+            <div class="eq-bar" style="height:92%;background:#00f5b8;animation-delay:.7s"></div><span>Light</span>
+          </div>
+          <div class="eq-col">
+            <div class="eq-bar" style="height:30%;background:#ff5d6c;animation-delay:1s"></div><span>Awake</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BAND 3: SIGNAL CORAL — AI WORKOUT PARSER SCANNER -->
+  <section id="lift" class="band">
+    <div class="in two reveal">
+      <div class="scanner-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <span
+            style="font-size:11px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:#00f5b8">Gemini
+            AI Workout Parser</span>
+          <span id="scan-count-pill" style="font-size:11px;font-weight:700;color:#93a4b8">70 unique moves • 78
+            logs</span>
+        </div>
+        <div class="scan-tabs">
+          <button class="scan-tab active" data-preset="legs">Leg Day</button>
+          <button class="scan-tab" data-preset="upper">Upper Body</button>
+          <button class="scan-tab" data-preset="core">Core Circuit</button>
+        </div>
+        <div class="scan-raw-box" id="scan-raw-box">
+          <div class="scan-beam"></div>
+          <div id="scan-raw-text"></div>
+        </div>
+        <div class="scan-tags" id="scan-tags"></div>
+        <div class="muscle-bars" id="scan-muscle-bars"></div>
+      </div>
+
+      <div class="say">
+        <h2>Every workout note, decoded by AI.</h2>
+        <p class="lead">Apex reads raw Strava descriptions, strips out duplicates against Garmin, extracts every
+          exercise &amp; rep scheme, and charts muscle-group balance automatically.</p>
+        <a class="btn dark" data-app-link data-view="exercises" href="/app?view=exercises">Open AI Exercises →</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- BAND 4: CYAN RUNNING & BIOMECHANICS -->
+  <section id="run" class="band">
+    <div class="in reveal" style="gap:28px">
+      <div class="say" style="max-width:740px">
+        <h2>Built from your real stride data.</h2>
+        <p class="lead">Explore Garmin Running Dynamics fused with Fitbit Air recovery — Ground Contact Time, Vertical
+          Ratio, Running Power, 80/20 polarization, and VDOT finish estimates.</p>
+        <div class="race-pills">
+          <button class="race-pill active" data-race="5K">5K</button>
+          <button class="race-pill" data-race="10K">10K</button>
+          <button class="race-pill" data-race="Half Marathon">Half Marathon</button>
+          <button class="race-pill" data-race="Marathon">Marathon</button>
+          <button class="race-pill" data-race="HYROX">HYROX</button>
+        </div>
+      </div>
+
+      <div class="run-stats" id="bio-strip">
+        <div class="run-stat"><span>Estimated Finish</span><strong id="race-pred-time">—</strong></div>
+        <div class="run-stat"><span>Ground Contact</span><strong id="bio-gct-val">—</strong></div>
+        <div class="run-stat"><span>Vertical Ratio</span><strong id="bio-vr-val">—</strong></div>
+        <div class="run-stat"><span>Dual VO2 Max</span><strong id="bio-vo2-val">—</strong></div>
+        <div class="run-stat"><span>Avg Power</span><strong id="bio-pwr-val">—</strong></div>
+      </div>
+    </div>
+
+    <svg class="hills-svg" viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true">
+      <circle cx="1180" cy="70" r="46" fill="#fff4c2" opacity="0.9" />
+      <path id="hill-back" fill="#2c9ce0" opacity="0.55"
+        d="M0,130 C240,70 460,170 720,110 C980,50 1200,155 1440,100 L1440,220 L0,220 Z" />
+      <path id="hill-front" fill="#0d2b44" stroke="#eef4f8" stroke-width="3"
+        d="M0,165 C180,105 360,195 560,135 C760,75 960,185 1180,125 C1320,90 1390,135 1440,120 L1440,220 L0,220 Z" />
+    </svg>
+  </section>
+
+  <!-- BAND 5: DARK MINT AI COACH -->
+  <section id="coach" class="band">
+    <div class="in two reveal">
+      <div class="say">
+        <h2>One intelligence layer across every tab.</h2>
+        <p class="lead">Gemini AI evaluates your merged workout volume, sleep architecture, skin temperature shifts, and
+          exercise history to prescribe clear daily actions.</p>
+        <a class="btn go" data-app-link data-view="planner" href="/app?view=planner">Build AI Training Week →</a>
+      </div>
+
+      <div class="chat-box">
+        <div class="bubble user">Should I push intensity today with 73% readiness?</div>
+        <div class="bubble ai" id="coach-ai-reply">Hold back today. Your Garmin acute load ratio hit 1.62× with elevated
+          7-day sleep debt and warmer overnight skin temperature. Favor easy aerobic Zone 2 or mobility work instead.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BAND 6: FIVE SPECIALIZED LABS -->
+  <section id="worlds" class="band">
+    <div class="in reveal" style="gap:34px">
+      <h2>Five specialized labs. Zero guesswork.</h2>
+      <div class="worlds-grid">
+        <a class="world-card w-volt" data-app-link href="/app"><span>Command</span>
+          <h3>Overview</h3>
+          <p>Unified readiness ring, daily spark cards, momentum level &amp; milestones.</p>
+        </a>
+        <a class="world-card w-violet" data-app-link data-view="aurasync"
+          href="/app?view=aurasync"><span>Physiology</span>
+          <h3>AuraSync</h3>
+          <p>Dual-sensor Garmin + Fitbit Air tally, sleep stages &amp; watchdog.</p>
+        </a>
+        <a class="world-card w-orange" data-app-link data-view="exercises"
+          href="/app?view=exercises"><span>Strength</span>
+          <h3>Exercises</h3>
+          <p>Structured Strava lift parser, muscle balance &amp; progression charts.</p>
+        </a>
+        <a class="world-card w-blue" data-app-link data-view="biomechanics"
+          href="/app?view=biomechanics"><span>Dynamics</span>
+          <h3>Biomechanics</h3>
+          <p>GCT, Vertical Ratio, power zones, injury risk &amp; finish estimates.</p>
+        </a>
+        <a class="world-card w-yellow" data-app-link data-view="sessions" href="/app?view=sessions"><span>History</span>
+          <h3>Workout Log</h3>
+          <p>Deduplicated Garmin + Strava timeline with per-session AI insights.</p>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- FINAL CTA -->
+  <section id="cta" class="band">
+    <div class="in reveal">
+      <h2>Your data, unified and actionable.</h2>
+      <p class="lead" style="color:rgba(8,18,20,0.82);text-align:center">Garmin telemetry, Strava activity sync, Google
+        Health API v4 (Fitbit Air), and Gemini AI — seamlessly engineered in one fast hub.</p>
+      <a class="btn dark" data-app-link href="/app">Enter Apex Performance Lab →</a>
+    </div>
+  </section>
+
+  <footer>
+    Apex Performance Lab • Real live telemetry only • Garmin · Strava · Google Health v4 · Gemini AI
+  </footer>
+
+  <script>
+    // Route CTAs to app.<domain> in production, or /app locally
+    (function () {
+      const h = location.hostname;
+      const isLocal = h === 'localhost' || h === '127.0.0.1' || h.endsWith('.localhost') || /^(\d+\.){3}\d+$/.test(h);
+      const baseDomain = h.startsWith('www.') ? h.slice(4) : h;
+      const appOrigin = isLocal ? '' : `${location.protocol}//app.${baseDomain}`;
+      document.querySelectorAll('[data-app-link]').forEach((a) => {
+        const v = a.dataset.view;
+        if (isLocal) {
+          a.href = v ? `/app?view=${encodeURIComponent(v)}` : '/app';
+        } else {
+          a.href = v ? `${appOrigin}/?view=${encodeURIComponent(v)}` : `${appOrigin}/`;
+        }
+      });
+    })();
+
+    // Scroll-reveal choreography (with immediate viewport check so tall views always show!)
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) e.target.classList.add('in-view'); });
+    }, { threshold: 0.05, rootMargin: '0px 0px -20px 0px' });
+    document.querySelectorAll('.reveal').forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.top < window.innerHeight + 120) el.classList.add('in-view');
+      io.observe(el);
+    });
+
+    // Greeting
+    const hr = new Date().getHours();
+    document.getElementById('phone-greeting').textContent = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
+    document.getElementById('phone-date').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' });
+
+    // Recovery Simulator
+    const simSleep = document.getElementById('sim-sleep');
+    const simHrv = document.getElementById('sim-hrv');
+    const simStress = document.getElementById('sim-stress');
+    function updateSim() {
+      const s = Number(simSleep.value);
+      const h = Number(simHrv.value);
+      const st = Number(simStress.value);
+      const hh = Math.floor(s);
+      const mm = Math.round((s - hh) * 60);
+      document.getElementById('sim-sleep-out').textContent = `${hh}h${mm ? ` ${mm}m` : ''}`;
+      document.getElementById('sim-hrv-out').textContent = `${h >= 0 ? '+' : ''}${h} ms`;
+      document.getElementById('sim-stress-out').textContent = `${st} / 10`;
+      const score = Math.max(15, Math.min(99, Math.round((s / 8.5) * 42 + 30 + h * 1.15 - (st - 1) * 3.8)));
+      const fig = document.getElementById('sim-score');
+      fig.textContent = score;
+      fig.style.color = score >= 70 ? '#00f5b8' : score >= 45 ? '#ffb830' : '#ff5d6c';
+      document.getElementById('sim-verdict').textContent = score >= 72 ? 'Ready to push' : score >= 48 ? 'Train, but hold back' : 'Prioritize recovery';
+      document.getElementById('sim-advice').textContent = score >= 72
+        ? 'Green light for threshold intervals, tempo pace, or heavy compound lifts.'
+        : score >= 48
+          ? 'Keep 2–3 reps in reserve and hold cardio steady in Zone 2.'
+          : 'Swap hard sessions for mobility, easy walking, and an early bedtime.';
+    }
+    [simSleep, simHrv, simStress].forEach((el) => el.addEventListener('input', updateSim));
+    updateSim();
+
+    // Interactive AI Workout Parser Scanner + Live Muscle Bars
+    const scanPresets = {
+      legs: {
+        raw: [
+          'LEG DAY — Strength Block',
+          '• Barbell Back Squat: 4 × 8 reps',
+          '• Romanian Deadlift: 3 × 10 reps',
+          '• Walking Lunges: 3 × 12/leg',
+          '• Bulgarian Split Squat: 3 × 10'
+        ],
+        tags: [
+          ['Back Squat', '4×8'],
+          ['RDL', '3×10'],
+          ['Walking Lunges', '3×12'],
+          ['Split Squat', '3×10']
+        ],
+        muscles: [
+          ['Legs', 92, '#00f5b8'],
+          ['Glutes', 78, '#ffb830'],
+          ['Core', 46, '#a58bff']
+        ]
+      },
+      upper: {
+        raw: [
+          'UPPER BODY — Push / Pull',
+          '• Dumbbell Bench Press: 4 × 10',
+          '• Seated Cable Row: 4 × 12',
+          '• Overhead Press: 3 × 10',
+          '• Assisted Pull-Ups: 3 × 8'
+        ],
+        tags: [
+          ['Bench Press', '4×10'],
+          ['Cable Row', '4×12'],
+          ['OHP', '3×10'],
+          ['Pull-Ups', '3×8']
+        ],
+        muscles: [
+          ['Back', 84, '#38d9ff'],
+          ['Chest', 74, '#ff5d6c'],
+          ['Shoulders', 62, '#00f5b8']
+        ]
+      },
+      core: {
+        raw: [
+          'CORE & CONDITIONING CIRCUIT',
+          '• Butterfly Crunches: 3 × 20',
+          '• Hollow Body Hold: 3 × 40s',
+          '• Forearm Plank: 3 × 60s',
+          '• Russian Twists: 3 × 24'
+        ],
+        tags: [
+          ['Butterfly Crunches', '3×20'],
+          ['Hollow Hold', '3×40s'],
+          ['Plank', '3×60s'],
+          ['Russian Twists', '3×24']
+        ],
+        muscles: [
+          ['Core', 96, '#a58bff'],
+          ['Obliques', 72, '#00f5b8'],
+          ['Stability', 58, '#ffb830']
+        ]
+      }
+    };
+
+    function runAiScan(key) {
+      document.querySelectorAll('.scan-tab').forEach((b) => b.classList.toggle('active', b.dataset.preset === key));
+      const p = scanPresets[key] || scanPresets.legs;
+      const box = document.getElementById('scan-raw-box');
+      const txt = document.getElementById('scan-raw-text');
+      const tags = document.getElementById('scan-tags');
+      const bars = document.getElementById('scan-muscle-bars');
+      txt.innerHTML = p.raw.map((line) => `<div>${line}</div>`).join('');
+      tags.innerHTML = '';
+      box.classList.remove('scanning');
+      void box.offsetWidth;
+      box.classList.add('scanning');
+      setTimeout(() => {
+        tags.innerHTML = p.tags
+          .map(([name, scheme], idx) => `<span class="scan-tag" style="animation-delay:${idx * 0.07}s">${name} <b>${scheme}</b></span>`)
+          .join('');
+        bars.innerHTML = p.muscles
+          .map(([m, pct, col]) => `<div class="m-row"><span>${m}</span><div class="m-track"><i style="width:${pct}%;background:${col}"></i></div><span style="text-align:right;color:${col}">${pct}%</span></div>`)
+          .join('');
+      }, 360);
+    }
+    document.querySelectorAll('.scan-tab').forEach((btn) => btn.addEventListener('click', () => runAiScan(btn.dataset.preset)));
+    runAiScan('legs');
+
+    // Race hill morphing
+    const hillShapes = {
+      '5K': ['M0,150 C300,120 550,155 820,125 C1100,95 1260,145 1440,125 L1440,220 L0,220 Z', 'M0,175 C220,145 480,180 720,150 C960,120 1200,165 1440,145 L1440,220 L0,220 Z'],
+      '10K': ['M0,130 C240,70 460,170 720,110 C980,50 1200,155 1440,100 L1440,220 L0,220 Z', 'M0,165 C180,105 360,195 560,135 C760,75 960,185 1180,125 C1320,90 1390,135 1440,120 L1440,220 L0,220 Z'],
+      'Half Marathon': ['M0,110 C220,40 480,150 760,75 C1040,20 1240,130 1440,65 L1440,220 L0,220 Z', 'M0,145 C180,75 380,165 620,95 C860,35 1080,145 1440,85 L1440,220 L0,220 Z'],
+      'Marathon': ['M0,90 C260,15 520,135 760,45 C1020,10 1220,110 1440,40 L1440,220 L0,220 Z', 'M0,130 C200,55 420,150 660,70 C900,18 1160,125 1440,60 L1440,220 L0,220 Z'],
+      'HYROX': ['M0,140 C160,65 320,175 480,70 C640,170 800,60 960,165 C1120,65 1280,160 1440,85 L1440,220 L0,220 Z', 'M0,165 C140,85 280,185 420,95 C560,185 700,85 840,180 C980,85 1120,175 1260,100 C1350,150 1400,125 1440,115 L1440,220 L0,220 Z'],
+    };
+    let liveBio = null;
+    function setRace(race) {
+      document.querySelectorAll('.race-pill').forEach((p) => p.classList.toggle('active', p.dataset.race === race));
+      const [b, f] = hillShapes[race] || hillShapes['10K'];
+      document.getElementById('hill-back').setAttribute('d', b);
+      document.getElementById('hill-front').setAttribute('d', f);
+      const predEl = document.getElementById('race-pred-time');
+      if (liveBio && Array.isArray(liveBio.racePredictions)) {
+        const match = liveBio.racePredictions.find((x) => x.distance === race);
+        predEl.textContent = match ? (match.consensusTime || '—') : (race === 'HYROX' ? 'Hybrid' : '—');
+      }
+    }
+    document.querySelectorAll('.race-pill').forEach((p) => p.addEventListener('click', () => setRace(p.dataset.race)));
+
+    // Interactive Orbital Sector Controls + Mouse Parallax
+    const orbitalData = {
+      default: { val: '—', label: 'Syncing live...', color: '#eef4f8' },
+      recovery: { val: '—', label: 'Fitbit Air Sleep', color: '#a58bff' },
+      strength: { val: '—', label: 'AI Exercises', color: '#ff5d6c' },
+      load: { val: '—', label: 'ACWR Load Ratio', color: '#ffb830' },
+      biomech: { val: '—', label: 'Dual VO2 Max', color: '#38d9ff' },
+    };
+    let lockedSector = null;
+    const heroOrbital = document.getElementById('hero-orbital');
+    const phoneDial = document.getElementById('phone-dial');
+    const heroArena = document.getElementById('hero-arena');
+    const scoreValEl = document.getElementById('phone-score-val');
+    const scoreLblEl = document.getElementById('phone-score-label');
+
+    function setOrbitalSector(key) {
+      const info = (key && orbitalData[key]) ? orbitalData[key] : orbitalData.default;
+      if (scoreValEl) {
+        scoreValEl.textContent = info.val;
+        scoreValEl.style.color = key ? info.color : '#eef4f8';
+      }
+      if (scoreLblEl) {
+        scoreLblEl.textContent = info.label;
+        scoreLblEl.style.color = key ? info.color : '#eef4f8';
+      }
+      if (heroOrbital) {
+        heroOrbital.classList.toggle('has-active', Boolean(key));
+        heroOrbital.querySelectorAll('.orb-arc').forEach((a) => a.classList.toggle('is-active', a.dataset.sector === key));
+      }
+      if (phoneDial) {
+        phoneDial.classList.toggle('has-active', Boolean(key));
+        phoneDial.querySelectorAll('.pd-arc').forEach((a) => a.classList.toggle('is-active', a.dataset.sector === key));
+      }
+      document.querySelectorAll('.orb-pill').forEach((p) => p.classList.toggle('is-active', p.dataset.sector === key));
+    }
+
+    document.querySelectorAll('#hero-orbital .orb-arc, #phone-dial .pd-arc, .orb-pill').forEach((el) => {
+      const key = el.dataset.sector;
+      el.addEventListener('mouseenter', () => setOrbitalSector(key));
+      el.addEventListener('mouseleave', () => setOrbitalSector(lockedSector));
+      el.addEventListener('click', () => {
+        lockedSector = lockedSector === key ? null : key;
+        setOrbitalSector(lockedSector);
+      });
+    });
+
+    if (heroArena && heroOrbital && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      heroArena.addEventListener('mousemove', (e) => {
+        const r = heroArena.getBoundingClientRect();
+        const dx = ((e.clientX - r.left) / r.width - 0.5) * 2;
+        const dy = ((e.clientY - r.top) / r.height - 0.5) * 2;
+        heroOrbital.style.transform = `translate3d(${dx * 10}px, ${dy * 8}px, 0) rotateX(${-dy * 7}deg) rotateY(${dx * 7}deg)`;
+      });
+      heroArena.addEventListener('mouseleave', () => {
+        heroOrbital.style.transform = 'translate3d(0,0,0)';
+      });
+    }
+
+    // Check auth state first: only fetch private live telemetry when signed in
+    fetch('/api/auth/me')
+      .then((r) => r.json())
+      .then((me) => {
+        const signInLink = document.getElementById('nav-signin-link');
+        const navCta = document.getElementById('nav-cta-btn');
+        if (!me || !me.authenticated) {
+          orbitalData.default = { val: 'LAB', label: 'Sign in for live sync', color: '#00f5b8' };
+          orbitalData.recovery = { val: 'HRV', label: 'Fitbit Air Sleep', color: '#a58bff' };
+          orbitalData.strength = { val: 'AI', label: 'Strava Lift Parser', color: '#ff5d6c' };
+          orbitalData.load = { val: 'ACWR', label: '7d / 28d Load Ratio', color: '#ffb830' };
+          orbitalData.biomech = { val: 'VO2', label: 'Running Dynamics', color: '#38d9ff' };
+          setOrbitalSector(lockedSector);
+          const dir = document.getElementById('phone-directive');
+          if (dir) dir.textContent = 'Sign in with Google or email to unlock your real Garmin, Fitbit Air, and Strava telemetry.';
+          return;
+        }
+        if (signInLink) signInLink.style.display = 'none';
+        if (navCta) navCta.textContent = 'Open Dashboard';
+
+        // Populate landing page with REAL live telemetry from Apex Lab backend
+        fetch('/api/sync?date=today')
+          .then((r) => (r.ok ? r.json() : null))
+          .then((json) => {
+            const d = json && json.data;
+            if (!d) return;
+            const rec = d.recovery || {};
+            const slp = d.sleep || null;
+            const da = d.dualAnalytics || {};
+            const bio = d.biomechanics || null;
+            liveBio = bio;
+
+            if (rec.score != null) {
+              const loadRisk = da.advanced && typeof da.advanced.acwr === 'number' && da.advanced.acwr > 1.5;
+              const lbl = loadRisk
+                ? 'Hold back today'
+                : rec.state === 'green' ? 'Ready to push' : rec.state === 'yellow' ? 'Train smart' : 'Recover today';
+              orbitalData.default = { val: String(rec.score), label: lbl, color: '#eef4f8' };
+            }
+            if (slp && slp.hoursSlept != null) {
+              document.getElementById('pt-sleep').textContent = `${slp.hoursSlept}h sleep`;
+              orbitalData.recovery = {
+                val: `${slp.hoursSlept}h`,
+                label: rec.hrvRmssd != null ? `HRV ${rec.hrvRmssd} ms` : 'Fitbit Air Sleep',
+                color: '#a58bff',
+              };
+            }
+            if (da.advanced && da.advanced.acwr != null) {
+              document.getElementById('pt-acwr').textContent = `ACWR ${da.advanced.acwr}×`;
+              orbitalData.load = {
+                val: `${da.advanced.acwr}×`,
+                label: da.advanced.acwrZone || 'ACWR Load Ratio',
+                color: '#ffb830',
+              };
+            }
+            if (bio && bio.vo2 && bio.vo2.consensus != null) {
+              document.getElementById('pt-vo2').textContent = `VO2 ${bio.vo2.consensus}`;
+              orbitalData.biomech = {
+                val: String(bio.vo2.consensus),
+                label: bio.metrics?.gct?.avg ? `GCT ${bio.metrics.gct.avg} ms` : 'Dual VO2 Max',
+                color: '#38d9ff',
+              };
+            }
+            setOrbitalSector(lockedSector);
+            if (rec.readinessSummary) {
+              document.getElementById('phone-directive').textContent = rec.readinessSummary.slice(0, 120) + (rec.readinessSummary.length > 120 ? '…' : '');
+              document.getElementById('coach-ai-reply').textContent = rec.readinessSummary;
+            }
+            if (d.garmin && d.garmin.deviceName && d.fitbit && d.fitbit.deviceName) {
+              document.getElementById('live-status-text').textContent = `Live: ${d.garmin.deviceName} · ${d.fitbit.deviceName} · Strava`;
+            }
+            if (bio && bio.metrics) {
+              document.getElementById('bio-gct-val').textContent = bio.metrics.gct?.avg ? `${bio.metrics.gct.avg} ms` : '—';
+              document.getElementById('bio-vr-val').textContent = bio.metrics.verticalRatio?.avg ? `${bio.metrics.verticalRatio.avg}%` : '—';
+              document.getElementById('bio-vo2-val').textContent = bio.vo2?.consensus ? `${bio.vo2.consensus}` : '—';
+              document.getElementById('bio-pwr-val').textContent = bio.metrics.power?.avg ? `${bio.metrics.power.avg} W` : '—';
+              setRace('10K');
+            }
+            const wp = document.getElementById('wave-hrv-pill');
+            if (wp && rec.hrvRmssd != null) {
+              wp.textContent = `${rec.hrvRmssd} ms${rec.hrvEntropy != null ? ` • Entropy ${rec.hrvEntropy}` : ''}`;
+            }
+          })
+          .catch(() => { });
+
+        fetch('/api/exercises')
+          .then((r) => (r.ok ? r.json() : null))
+          .then((j) => {
+            if (j && typeof j.uniqueExercises === 'number') {
+              document.getElementById('pt-ex').textContent = `${j.uniqueExercises} exercises`;
+              orbitalData.strength = {
+                val: String(j.uniqueExercises),
+                label: `${j.totalLogs || 0} logged sets`,
+                color: '#ff5d6c',
+              };
+              if (lockedSector === 'strength') setOrbitalSector('strength');
+              const sp = document.getElementById('scan-count-pill');
+              if (sp) sp.textContent = `${j.uniqueExercises} unique moves • ${j.totalLogs || 0} logs`;
+            }
+          })
+          .catch(() => { });
+      })
+      .catch(() => { });
+  </script>
+</body>
+
+</html>

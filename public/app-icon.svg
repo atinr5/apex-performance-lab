@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Bold tactile Midnight Cobalt squircle container with subtle rim -->
+  <rect x="32" y="32" width="960" height="960" rx="232" fill="#0B1018"/>
+  <rect x="44" y="44" width="936" height="936" rx="220" fill="none" stroke="rgba(238,244,248,0.12)" stroke-width="10"/>
+
+  <!-- Subtle dark inner dial plate -->
+  <circle cx="512" cy="512" r="356" fill="#070A0F"/>
+
+  <!-- Iconic 4-Sector Apex Telemetry Orbital (exact brand palette) -->
+  <circle cx="512" cy="512" r="348" fill="none" stroke="#a58bff" stroke-width="58" stroke-linecap="round"
+          pathLength="100" stroke-dasharray="18.5 81.5" transform="rotate(-170 512 512)"/>
+  <circle cx="512" cy="512" r="348" fill="none" stroke="#ff5d6c" stroke-width="58" stroke-linecap="round"
+          pathLength="100" stroke-dasharray="18.5 81.5" transform="rotate(-80 512 512)"/>
+  <circle cx="512" cy="512" r="348" fill="none" stroke="#ffb830" stroke-width="58" stroke-linecap="round"
+          pathLength="100" stroke-dasharray="18.5 81.5" transform="rotate(10 512 512)"/>
+  <circle cx="512" cy="512" r="348" fill="none" stroke="#38d9ff" stroke-width="58" stroke-linecap="round"
+          pathLength="100" stroke-dasharray="18.5 81.5" transform="rotate(100 512 512)"/>
+
+  <!-- Tactile Electric Mint Apex "A" Peak with 3D lower depth lip -->
+  <path d="M512 280 L712 694 L608 694 L512 486 L416 694 L312 694 Z"
+        fill="#00a37b" transform="translate(0, 18)"/>
+  <path d="M512 276 L712 690 L608 690 L512 482 L416 690 L312 690 Z"
+        fill="#00f5b8"/>
+
+  <!-- Sharp kinetic pulse peak / negative crossbar node -->
+  <circle cx="512" cy="634" r="46" fill="#00f5b8"/>
+  <circle cx="512" cy="634" r="22" fill="#070A0F"/>
+</svg>

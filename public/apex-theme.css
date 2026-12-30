@@ -1,0 +1,1365 @@
+/* ==========================================================================
+   Apex Performance Lab — Electric Athletic Theme & Motion System
+   Inspired by bold dark-obsidian/volt aesthetics with spring physics,
+   wide Archivo display typography, concentric track rings, and world tabs.
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap');
+
+:root {
+  color-scheme: dark;
+  --night: #080a0e;
+  --panel: #10141c;
+  --panel-2: #171d28;
+  --line: rgba(238, 244, 248, 0.1);
+  --line-strong: rgba(238, 244, 248, 0.22);
+  --ink: #eef4f8;
+  --soft: #93a4b8;
+  --black: #081214;
+
+  /* Original Apex Performance Lab 5-Color Brand System */
+  --volt: #00f5b8;       /* Electric Mint (Primary Brand Accent) */
+  --volt-dark: #00a37b;  /* 3D Button Shadow */
+  --violet: #a58bff;     /* Electric Iris (AuraSync / Recovery / Sleep) */
+  --violet-bg: #261a5c;
+  --orange: #ff5d6c;     /* Signal Coral (Lift / Exercises / Strava) */
+  --orange-bg: #4f1722;
+  --yellow: #ffb830;     /* Solar Amber (Energy / Workout Log) */
+  --yellow-bg: #4a3106;
+  --blue: #38d9ff;       /* Glacier Cyan (Endurance / Biomechanics) */
+  --blue-bg: #083344;
+
+  /* Spring & Motion Curves */
+  --spring: cubic-bezier(0.3, 1.45, 0.5, 1);
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+html, body {
+  background-color: var(--night) !important;
+  color: var(--ink) !important;
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif !important;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Geometric athletic display headings (Space Grotesk) */
+.apex-display,
+#page-title,
+.brand-wordmark {
+  font-family: 'Space Grotesk', system-ui, sans-serif !important;
+  font-stretch: 100% !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.04em !important;
+}
+
+/* Dynamic ambient glow per active view */
+body[data-world="overview"] {
+  background: radial-gradient(65% 48% at 72% 0%, rgba(0, 245, 184, 0.14), transparent 60%), var(--night) !important;
+}
+body[data-world="aurasync"] {
+  background: radial-gradient(65% 50% at 72% 0%, rgba(165, 139, 255, 0.2), transparent 62%), var(--night) !important;
+}
+body[data-world="exercises"] {
+  background: radial-gradient(65% 48% at 72% 0%, rgba(255, 93, 108, 0.18), transparent 62%), var(--night) !important;
+}
+body[data-world="biomechanics"] {
+  background: radial-gradient(65% 50% at 72% 0%, rgba(56, 217, 255, 0.17), transparent 62%), var(--night) !important;
+}
+body[data-world="sessions"] {
+  background: radial-gradient(65% 48% at 72% 0%, rgba(255, 184, 48, 0.14), transparent 62%), var(--night) !important;
+}
+body[data-world="planner"] {
+  background: radial-gradient(65% 48% at 72% 0%, rgba(0, 245, 184, 0.13), transparent 62%), var(--night) !important;
+}
+body[data-world="athletes"] {
+  background: radial-gradient(65% 48% at 72% 0%, rgba(165, 139, 255, 0.16), transparent 62%), var(--night) !important;
+}
+body[data-world="strava"] {
+  background: radial-gradient(65% 48% at 72% 0%, rgba(255, 93, 108, 0.18), transparent 62%), var(--night) !important;
+}
+
+/* Refined matte-obsidian Apex cards (applied globally across ALL pages) */
+.glass-card {
+  background: linear-gradient(180deg, #141923, #0e121a) !important;
+  border: 1px solid rgba(238, 244, 248, 0.08) !important;
+  border-radius: 26px !important;
+  backdrop-filter: none;
+  box-shadow: 0 18px 42px -26px rgba(0, 0, 0, 0.92), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+  transition: transform 0.28s var(--spring), border-color 0.22s var(--ease-out), box-shadow 0.28s var(--ease-out);
+}
+
+.glass-card:hover {
+  border-color: rgba(238, 244, 248, 0.16) !important;
+}
+
+.glass-card.cursor-pointer:hover,
+button.glass-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 26px 52px -24px rgba(0, 0, 0, 0.96), inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+}
+
+/* ==========================================================================
+   Unified AI Insights Briefing Cards (ALL pages) & Aura Neural Banner
+   ========================================================================== */
+.apex-ai-brief {
+  position: relative;
+  overflow: hidden;
+  border-radius: 28px;
+  padding: 20px 22px;
+  background:
+    radial-gradient(55% 110% at 4% 0%, rgba(165, 139, 255, 0.16), transparent 58%),
+    radial-gradient(50% 90% at 96% 100%, rgba(0, 245, 184, 0.08), transparent 58%),
+    #10151f;
+  border: 1px solid rgba(165, 139, 255, 0.22);
+  box-shadow: 0 24px 48px -28px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  display: grid;
+  gap: 14px;
+  animation: apexDeal 0.45s var(--ease-out) both;
+}
+.apex-ai-brief-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.apex-ai-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 12px;
+  background: var(--violet);
+  color: #081214;
+  display: inline-grid;
+  place-items: center;
+  box-shadow: 0 4px 0 #6c4fd6;
+  flex-shrink: 0;
+}
+.apex-ai-title {
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #eef4f8;
+}
+.apex-ai-dot { color: var(--violet); margin: 0 2px; }
+.apex-ai-provider {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 99px;
+  font-size: 10.5px;
+  font-weight: 750;
+  color: #b7c4d6;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.apex-ai-headline {
+  font-size: 13.5px;
+  line-height: 1.5;
+  font-weight: 550;
+  color: #eef4f8;
+  padding: 13px 16px;
+  border-radius: 18px;
+  background: rgba(8, 11, 16, 0.65);
+  border-left: 4px solid var(--volt);
+}
+
+/* Color-coded bold-top AI Insight sub-cards (used globally on every page) */
+.apex-ai-tile {
+  --tile-accent: var(--iris, #a58bff);
+  --tile-bg: rgba(165, 139, 255, 0.1);
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px;
+  padding: 16px 18px;
+  background: linear-gradient(180deg, var(--tile-bg), rgba(14, 18, 26, 0.92));
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-top: 4px solid var(--tile-accent);
+  box-shadow: 0 14px 28px -20px rgba(0, 0, 0, 0.85);
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  transition: transform 0.24s var(--spring), box-shadow 0.22s ease, border-color 0.2s ease;
+}
+.apex-ai-tile:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 20px 36px -20px rgba(0, 0, 0, 0.95);
+}
+.apex-ai-tile.tone-mint  { --tile-accent: #00f5b8; --tile-bg: rgba(0, 245, 184, 0.12); }
+.apex-ai-tile.tone-iris  { --tile-accent: #a58bff; --tile-bg: rgba(165, 139, 255, 0.13); }
+.apex-ai-tile.tone-coral { --tile-accent: #ff5d6c; --tile-bg: rgba(255, 93, 108, 0.12); }
+.apex-ai-tile.tone-cyan  { --tile-accent: #38d9ff; --tile-bg: rgba(56, 217, 255, 0.12); }
+.apex-ai-tile.tone-amber { --tile-accent: #ffb830; --tile-bg: rgba(255, 184, 48, 0.12); }
+
+.apex-ai-tile-label {
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--tile-accent);
+}
+.apex-ai-tile-title {
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: #eef4f8;
+}
+.apex-ai-tile-text {
+  font-size: 12px;
+  line-height: 1.48;
+  color: #c8d3e2;
+}
+
+/* Aura Neural Engine / Top AI Banner */
+.apex-neural-banner {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 18px 22px;
+  border-radius: 26px;
+  background:
+    radial-gradient(60% 120% at 0% 50%, rgba(0, 245, 184, 0.14), transparent 58%),
+    #10151f;
+  border: 1px solid rgba(0, 245, 184, 0.22);
+  box-shadow: 0 20px 44px -26px rgba(0, 0, 0, 0.92), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+.apex-neural-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 15px;
+  background: var(--volt);
+  color: #081214;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  box-shadow: 0 4px 0 var(--volt-dark);
+}
+.apex-neural-title {
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--volt);
+}
+
+/* Tactile sub-tab pill bar (AuraSync & feature views) */
+.apex-subtab-bar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 20px;
+  background: #0c1018;
+  border: 1px solid rgba(238, 244, 248, 0.08);
+  font-size: 12px;
+}
+.apex-subtab-bar button {
+  border-radius: 13px !important;
+  font-weight: 760 !important;
+  padding: 8px 14px !important;
+  transition: transform 0.2s var(--spring), background 0.18s, color 0.18s, box-shadow 0.15s !important;
+}
+.apex-subtab-bar .is-tab-mint  { background: var(--volt) !important;   color: #081214 !important; border: 0 !important; box-shadow: 0 3px 0 var(--volt-dark) !important; }
+.apex-subtab-bar .is-tab-cyan  { background: var(--blue) !important;   color: #081214 !important; border: 0 !important; box-shadow: 0 3px 0 #1e96b8 !important; }
+.apex-subtab-bar .is-tab-iris  { background: var(--violet) !important; color: #081214 !important; border: 0 !important; box-shadow: 0 3px 0 #6c4fd6 !important; }
+.apex-subtab-bar .is-tab-amber { background: var(--yellow) !important; color: #081214 !important; border: 0 !important; box-shadow: 0 3px 0 #c28612 !important; }
+
+/* Secondary tactile button helper */
+.apex-sec-btn {
+  padding: 9px 14px;
+  border-radius: 14px;
+  background: #171d29;
+  border: 1px solid rgba(238, 244, 248, 0.12);
+  color: #eef4f8;
+  font-size: 12px;
+  font-weight: 750;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+  transition: transform 0.2s var(--spring), background 0.18s, box-shadow 0.14s;
+}
+.apex-sec-btn:hover { background: #1f2737; transform: translateY(-1px); }
+.apex-sec-btn:active { transform: translateY(3px); box-shadow: none; }
+
+/* Bold color-top accents on AuraSync physiological triad cards */
+[data-as-modal="recovery"] { border-top: 4px solid var(--volt) !important; }
+[data-as-modal="strain"]   { border-top: 4px solid var(--blue) !important; }
+[data-as-modal="sleep"]    { border-top: 4px solid var(--violet) !important; }
+[data-as-modal="vitals"]   { border-top: 4px solid var(--orange) !important; }
+[data-as-modal="fitbit"]   { border-top: 4px solid var(--yellow) !important; }
+
+/* ==========================================================================
+   Overview KPI Cards & Chart Cards (bold color-top + 3D icon squares + gauges)
+   ========================================================================== */
+.apex-kpi-card {
+  --kpi-accent: var(--volt);
+  --kpi-lip: var(--volt-dark);
+  --kpi-bg: rgba(0, 245, 184, 0.11);
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  gap: 10px;
+  padding: 18px 20px;
+  border-radius: 26px;
+  background: linear-gradient(180deg, var(--kpi-bg), #0f131c 72%);
+  border: 1px solid rgba(238, 244, 248, 0.08);
+  border-top: 4px solid var(--kpi-accent);
+  box-shadow: 0 20px 42px -26px rgba(0, 0, 0, 0.94), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  transition: transform 0.26s var(--spring), box-shadow 0.24s ease, border-color 0.2s ease;
+}
+.apex-kpi-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 28px 52px -24px rgba(0, 0, 0, 0.98);
+  border-color: rgba(238, 244, 248, 0.16);
+  border-top-color: var(--kpi-accent);
+}
+.apex-kpi-card.tone-mint  { --kpi-accent: #00f5b8; --kpi-lip: #00a37b; --kpi-bg: rgba(0, 245, 184, 0.12); }
+.apex-kpi-card.tone-amber { --kpi-accent: #ffb830; --kpi-lip: #c28612; --kpi-bg: rgba(255, 184, 48, 0.12); }
+.apex-kpi-card.tone-cyan  { --kpi-accent: #38d9ff; --kpi-lip: #1e96b8; --kpi-bg: rgba(56, 217, 255, 0.12); }
+.apex-kpi-card.tone-coral { --kpi-accent: #ff5d6c; --kpi-lip: #b83240; --kpi-bg: rgba(255, 93, 108, 0.13); }
+.apex-kpi-card.tone-iris  { --kpi-accent: #a58bff; --kpi-lip: #6c4fd6; --kpi-bg: rgba(165, 139, 255, 0.13); }
+
+.apex-kpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.apex-kpi-label {
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--kpi-accent);
+}
+.apex-kpi-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 12px;
+  background: var(--kpi-accent);
+  color: #081214;
+  display: inline-grid;
+  place-items: center;
+  box-shadow: 0 3px 0 var(--kpi-lip);
+  flex-shrink: 0;
+}
+.apex-kpi-icon svg { stroke: #081214 !important; color: #081214 !important; }
+.apex-kpi-val {
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: #eef4f8;
+}
+.apex-kpi-unit {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #93a4b8;
+}
+.apex-kpi-gauge {
+  height: 7px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+.apex-kpi-gauge i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--kpi-accent);
+  transition: width 0.75s var(--spring);
+}
+.apex-kpi-sub {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #9fb0c5;
+}
+.apex-kpi-pill {
+  padding: 4px 10px;
+  border-radius: 99px;
+  font-size: 10.5px;
+  font-weight: 800;
+  background: var(--kpi-accent);
+  color: #081214;
+}
+
+.apex-chart-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 28px;
+  padding: 22px 24px;
+  background:
+    radial-gradient(60% 90% at 100% 0%, rgba(56, 217, 255, 0.08), transparent 60%),
+    #10151f;
+  border: 1px solid rgba(238, 244, 248, 0.08);
+  box-shadow: 0 22px 46px -26px rgba(0, 0, 0, 0.94), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition: border-color 0.22s ease, transform 0.26s var(--spring);
+}
+.apex-chart-card:hover {
+  border-color: rgba(238, 244, 248, 0.15);
+}
+.apex-chart-card.accent-mint {
+  border-top: 4px solid var(--volt);
+  background:
+    radial-gradient(55% 90% at 0% 0%, rgba(0, 245, 184, 0.09), transparent 58%),
+    #10151f;
+}
+.apex-chart-card.accent-cyan {
+  border-top: 4px solid var(--blue);
+  background:
+    radial-gradient(60% 90% at 100% 0%, rgba(56, 217, 255, 0.09), transparent 58%),
+    #10151f;
+}
+.apex-chart-card.accent-iris {
+  border-top: 4px solid var(--violet);
+}
+.apex-chart-card.accent-amber {
+  border-top: 4px solid var(--yellow);
+}
+.apex-chart-card.accent-coral {
+  border-top: 4px solid var(--orange);
+}
+.apex-day-card {
+  border-radius: 22px;
+  padding: 14px;
+  min-height: 184px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: linear-gradient(180deg, #141923, #0e121a);
+  border: 1px solid rgba(238, 244, 248, 0.08);
+  border-top: 3px solid rgba(238, 244, 248, 0.16);
+  box-shadow: 0 14px 30px -22px rgba(0, 0, 0, 0.9);
+  transition: transform 0.24s var(--spring), border-color 0.2s ease;
+}
+.apex-day-card:hover { transform: translateY(-2px); border-color: rgba(238, 244, 248, 0.16); }
+.apex-day-card.is-today {
+  border-top: 4px solid var(--volt);
+  background: linear-gradient(180deg, rgba(0, 245, 184, 0.1), #0e121a 60%);
+}
+.apex-day-card.has-items {
+  border-top-color: var(--blue);
+}
+/* Food Image Scanner Laser Animation */
+.nut-scan-wrap {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+}
+.nut-scan-beam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 3px;
+  top: 0;
+  background: linear-gradient(90deg, transparent, #00f5b8, #38d9ff, #00f5b8, transparent);
+  box-shadow: 0 0 22px 6px rgba(0, 245, 184, 0.55);
+  animation: nutBeamLoop 1.8s ease-in-out infinite alternate;
+  pointer-events: none;
+  z-index: 4;
+}
+@keyframes nutBeamLoop {
+  from { top: 4%; }
+  to { top: 94%; }
+}
+.apex-chart-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 12px;
+  border-radius: 99px;
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  background: var(--volt);
+  color: #081214;
+  box-shadow: 0 3px 0 var(--volt-dark);
+}
+
+/* Floating Rounded Sidebar Dock */
+@media (min-width: 1024px) {
+  #sidebar {
+    margin: 14px 0 14px 14px !important;
+    border-radius: 26px !important;
+    height: calc(100vh - 28px) !important;
+    border: 1px solid rgba(238, 244, 248, 0.08) !important;
+    background: #0f131b !important;
+    box-shadow: 0 24px 60px -28px rgba(0, 0, 0, 0.9);
+    overflow: visible !important;
+    z-index: 35 !important;
+  }
+}
+
+#sidebar {
+  background: #0f131b !important;
+  border-right: 1px solid var(--line) !important;
+}
+
+header {
+  background: rgba(8, 10, 14, 0.82) !important;
+  border-bottom: 1px solid var(--line) !important;
+  backdrop-filter: blur(18px);
+}
+
+/* Nav item base + Floating White Hover Tooltip Bubble */
+.nav-item {
+  position: relative;
+  border-radius: 16px !important;
+  font-weight: 700 !important;
+  color: #93a4b8 !important;
+  transition: transform 0.24s var(--spring), background-color 0.2s var(--ease-out), color 0.2s var(--ease-out), box-shadow 0.2s !important;
+}
+.nav-item:hover {
+  transform: translateX(3px);
+  color: #eef4f8 !important;
+  background: rgba(255, 255, 255, 0.07) !important;
+}
+.nav-item:active {
+  transform: scale(0.95);
+}
+
+/* SOLID VOLT Active Menu Pill with Double Outline Ring (Screenshot 2) */
+.nav-item.active {
+  background: var(--volt) !important;
+  color: #081214 !important;
+  border-color: transparent !important;
+  box-shadow: 0 0 0 3px #080a0e, 0 0 0 5px var(--volt) !important;
+  font-weight: 820 !important;
+}
+.nav-item.active svg,
+.nav-item.active i {
+  color: #081214 !important;
+  stroke: #081214 !important;
+}
+.nav-item.active #aurasync-nav-score {
+  background: #081214 !important;
+  color: var(--volt) !important;
+}
+.nav-item.active #aurasync-nav-dot,
+.nav-item.active #strava-nav-dot {
+  background: #081214 !important;
+}
+
+@media (min-width: 1024px) {
+  .nav-item[data-tip]::after {
+    content: attr(data-tip);
+    position: absolute;
+    left: calc(100% + 14px);
+    top: 50%;
+    transform: translateY(-50%) translateX(-6px) scale(0.95);
+    background: #eef4f8;
+    color: #081214;
+    font-size: 12px;
+    font-weight: 680;
+    line-height: 1.3;
+    padding: 9px 13px;
+    border-radius: 14px;
+    width: max-content;
+    max-width: 210px;
+    white-space: normal;
+    box-shadow: 0 14px 32px -10px rgba(0, 0, 0, 0.7);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 60;
+    transition: opacity 0.18s var(--ease-out), transform 0.24s var(--spring);
+  }
+  .nav-item[data-tip]:hover::after {
+    opacity: 1;
+    transform: translateY(-50%) translateX(0) scale(1);
+  }
+}
+
+/* Tactile Volt Active Range Pills with Checkmark Badge (Screenshot 2) */
+.range-btn.volt-active,
+.striv-choice.active {
+  position: relative;
+  background: var(--volt) !important;
+  color: #081214 !important;
+  font-weight: 850 !important;
+  border-radius: 12px !important;
+  box-shadow: 0 3px 0 var(--volt-dark);
+}
+.range-btn.volt-active::after,
+.striv-choice.active::after {
+  content: "✓";
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  width: 15px;
+  height: 15px;
+  border-radius: 99px;
+  background: #eef4f8;
+  color: #081214;
+  font-size: 10px;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
+}
+
+/* Tactile 3D Volt Buttons */
+.btn-volt,
+#btn-log-session,
+#open-log-modal-btn {
+  background: var(--volt) !important;
+  color: var(--black) !important;
+  font-weight: 800 !important;
+  border-radius: 15px !important;
+  box-shadow: 0 4px 0 var(--volt-dark) !important;
+  transition: transform 0.2s var(--spring), box-shadow 0.14s var(--ease-out), filter 0.15s !important;
+}
+.btn-volt:hover,
+#btn-log-session:hover,
+#open-log-modal-btn:hover {
+  filter: brightness(1.04);
+  transform: translateY(-1px);
+}
+.btn-volt:active,
+#btn-log-session:active,
+#open-log-modal-btn:active {
+  transform: translateY(4px) !important;
+  box-shadow: none !important;
+}
+
+/* Animated view transitions */
+section[id^="view-"]:not(.hidden) {
+  animation: apexViewEnter 0.42s var(--ease-out) both;
+}
+
+@keyframes apexViewEnter {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Staggered card entrance inside active sections */
+section[id^="view-"]:not(.hidden) .glass-card {
+  animation: apexCardPop 0.48s var(--ease-out) both;
+}
+section[id^="view-"]:not(.hidden) .grid > .glass-card:nth-child(2) { animation-delay: 0.04s; }
+section[id^="view-"]:not(.hidden) .grid > .glass-card:nth-child(3) { animation-delay: 0.08s; }
+section[id^="view-"]:not(.hidden) .grid > .glass-card:nth-child(4) { animation-delay: 0.12s; }
+section[id^="view-"]:not(.hidden) .grid > .glass-card:nth-child(5) { animation-delay: 0.16s; }
+section[id^="view-"]:not(.hidden) .grid > .glass-card:nth-child(6) { animation-delay: 0.20s; }
+
+@keyframes apexCardPop {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Concentric Track Ring animations (shared between Landing & Dashboard) */
+@keyframes apexRace {
+  to { stroke-dashoffset: -100; }
+}
+@keyframes apexLap {
+  0% { stroke-dasharray: 0 100; }
+  to { stroke-dasharray: 100 0; }
+}
+@keyframes apexBlink {
+  to { opacity: 0.22; }
+}
+@keyframes apexFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-9px); }
+}
+@keyframes apexPulseGlow {
+  0%, 100% { opacity: 0.55; transform: scale(1); }
+  50% { opacity: 0.9; transform: scale(1.06); }
+}
+
+/* Scroll reveal helper (for /welcome) */
+.reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 0.65s var(--ease-out), transform 0.65s var(--spring);
+}
+.reveal.in-view {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ==========================================================================
+   STRIV Inner-App Signature Components (from app.strivperformancelab.com)
+   Stadium spotlight hero, solid colored world tiles, streak lock, nav hop
+   ========================================================================== */
+.nav-item:hover i,
+.nav-item:hover svg,
+.nav-item.active svg {
+  animation: apexHop 0.45s var(--spring);
+}
+@keyframes apexHop {
+  40% { transform: translateY(-4px) scale(1.12); }
+}
+
+.striv-hero {
+  position: relative;
+  overflow: hidden;
+  color: var(--ink);
+  border-radius: 28px;
+  padding: clamp(22px, 3vw, 32px);
+  background: radial-gradient(90% 65% at 50% 0%, #064037 0%, #0d1d22 48%, #0c1017 100%);
+  border: 1px solid rgba(0, 245, 184, 0.2);
+  box-shadow: 0 28px 60px -28px rgba(0, 0, 0, 0.9), inset 0 1px rgba(255, 255, 255, 0.08);
+  animation: apexDeal 0.5s var(--ease-out) both;
+}
+.striv-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    conic-gradient(from 160deg at 12% -8%, transparent 0 4deg, rgba(255, 255, 255, 0.08) 10deg, transparent 22deg),
+    conic-gradient(from 178deg at 88% -8%, transparent 0 4deg, rgba(255, 255, 255, 0.08) 10deg, transparent 22deg);
+}
+.striv-hero > * { position: relative; z-index: 1; }
+
+@keyframes apexDeal {
+  0% { opacity: 0; transform: translateY(16px) scale(0.985); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.apex-dial {
+  overflow: visible;
+}
+.apex-dial .apex-reticle {
+  transform-origin: center;
+  animation: apexSpinSlow 48s linear infinite;
+}
+.apex-dial .apex-reticle-inner {
+  transform-origin: center;
+  animation: apexSpinRev 34s linear infinite;
+}
+.apex-dial .apex-dial-arc {
+  fill: none;
+  stroke-linecap: round;
+  cursor: pointer;
+  transition: stroke-width 0.28s var(--spring), stroke-opacity 0.22s ease, filter 0.25s ease, opacity 0.22s ease;
+}
+.apex-dial .apex-dial-arc:hover,
+.apex-dial .apex-dial-arc.is-active {
+  stroke-width: 14px;
+  stroke-opacity: 1 !important;
+  filter: drop-shadow(0 0 10px currentColor);
+}
+.apex-dial.has-active .apex-dial-arc:not(.is-active) {
+  opacity: 0.36;
+}
+.apex-dial .apex-dial-track {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.08);
+  stroke-linecap: round;
+  pointer-events: none;
+}
+.apex-dial-core {
+  fill: #0b1018;
+  stroke: rgba(255, 255, 255, 0.08);
+  stroke-width: 1.5;
+  transition: stroke 0.25s ease, filter 0.25s ease;
+}
+.apex-dial-beacon {
+  transform-origin: center;
+  animation: apexSpinSlow 14s linear infinite;
+  pointer-events: none;
+}
+@keyframes apexSpinSlow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes apexSpinRev {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+
+.striv-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (min-width: 1024px) {
+  .striv-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.striv-tile {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  align-content: space-between;
+  gap: 8px;
+  min-height: 126px;
+  padding: 16px 18px;
+  border-radius: 24px;
+  color: #081214;
+  text-align: left;
+  border: 0;
+  cursor: pointer;
+  box-shadow: 0 6px rgba(0, 0, 0, 0.28), inset 0 1px rgba(255, 255, 255, 0.35);
+  transition: transform 0.26s var(--spring), box-shadow 0.22s var(--ease-out);
+}
+.striv-tile:hover {
+  transform: translateY(-5px) rotate(-0.7deg);
+  box-shadow: 0 16px 30px -12px rgba(0, 0, 0, 0.65);
+}
+.striv-tile:active {
+  transform: translateY(3px) scale(0.97);
+}
+.striv-tile .tile-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.striv-tile .tile-badge {
+  width: 24px;
+  height: 24px;
+  border-radius: 99px;
+  background: rgba(18, 21, 18, 0.14);
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 900;
+}
+.striv-tile .tile-fig {
+  font-size: clamp(26px, 2.8vw, 34px);
+  font-weight: 900;
+  font-stretch: 122%;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+.striv-tile .tile-sub {
+  font-size: 12px;
+  font-weight: 650;
+  opacity: 0.78;
+}
+.striv-tile.t-violet { background: var(--violet); }
+.striv-tile.t-orange { background: var(--orange); }
+.striv-tile.t-yellow { background: var(--yellow); }
+.striv-tile.t-blue   { background: var(--blue); }
+
+.striv-streak {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 14px;
+  background: var(--volt);
+  color: #081214;
+  font-weight: 850;
+  font-size: 13px;
+  animation: apexLock 0.65s var(--spring) both;
+}
+@keyframes apexLock {
+  0% { transform: scale(0.85); opacity: 0; }
+  45% { transform: scale(1.06); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.striv-streak strong {
+  font-size: 19px;
+  font-weight: 900;
+  font-stretch: 125%;
+  letter-spacing: -0.04em;
+}
+
+.striv-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 780;
+  white-space: nowrap;
+}
+.striv-pill.volt { background: var(--volt); color: #081214; }
+.striv-pill.amber { background: #ffb52e; color: #081214; }
+.striv-pill.red { background: #ff6a55; color: #081214; }
+
+/* ==========================================================================
+   Screenshot 1 & 2 Components: 4-Tile Spark Row, Volt Level Banner,
+   5-Ring Milestones Card, and Tilted White Race Bib Card
+   ========================================================================== */
+.striv-4cards {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 14px;
+}
+@media (min-width: 640px) { .striv-4cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1200px) { .striv-4cards { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+.striv-card4 {
+  border-radius: 26px;
+  padding: 20px 22px;
+  color: #081214;
+  display: grid;
+  align-content: space-between;
+  gap: 14px;
+  min-height: 196px;
+  text-align: left;
+  border: 0;
+  cursor: pointer;
+  box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.7);
+  transition: transform 0.28s var(--spring), box-shadow 0.24s var(--ease-out);
+  animation: apexDeal 0.46s var(--ease-out) both;
+}
+.striv-card4:nth-child(2) { animation-delay: 0.05s; }
+.striv-card4:nth-child(3) { animation-delay: 0.10s; }
+.striv-card4:nth-child(4) { animation-delay: 0.15s; }
+.striv-card4:hover {
+  transform: translateY(-6px) rotate(-0.6deg);
+  box-shadow: 0 22px 42px -18px rgba(0, 0, 0, 0.85);
+}
+.striv-card4:active { transform: translateY(2px) scale(0.97); }
+.striv-card4.c-orange { background: var(--orange); }
+.striv-card4.c-blue   { background: var(--blue); }
+.striv-card4.c-yellow { background: var(--yellow); }
+.striv-card4.c-violet { background: var(--violet); }
+.striv-card4 .c4-label { font-size: 16px; font-weight: 800; letter-spacing: -0.02em; }
+.striv-card4 .c4-fig { display: flex; align-items: baseline; gap: 7px; }
+.striv-card4 .c4-fig strong { font-size: 46px; font-weight: 900; font-stretch: 122%; letter-spacing: -0.05em; line-height: 0.92; }
+.striv-card4 .c4-fig span { font-size: 14px; font-weight: 760; }
+.striv-card4 .c4-sub { font-size: 13px; font-weight: 680; opacity: 0.82; margin-top: 4px; }
+
+.c4-dashes {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+  align-items: end;
+  height: 28px;
+}
+.c4-dashes i {
+  display: block;
+  border-radius: 4px;
+  background: rgba(18, 21, 18, 0.28);
+  min-height: 3px;
+  transition: height 0.7s var(--spring), background 0.2s;
+  transform-origin: bottom;
+  animation: apexStand 0.6s var(--spring) both;
+}
+.c4-dashes i.on { background: #081214; }
+@keyframes apexStand {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+.c4-bar {
+  height: 11px;
+  border-radius: 99px;
+  background: rgba(18, 21, 18, 0.2);
+  overflow: hidden;
+}
+.c4-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: #081214;
+  transition: width 0.95s var(--ease-out);
+}
+
+/* Full-Width Solid Volt Level Banner (Screenshot 1) */
+.striv-level-banner {
+  background: var(--volt);
+  color: #081214;
+  border-radius: 26px;
+  padding: 24px 28px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 24px;
+  box-shadow: 0 18px 44px -22px rgba(0, 245, 184, 0.35);
+  animation: apexDeal 0.52s var(--ease-out) both;
+}
+.striv-level-num {
+  text-align: center;
+  min-width: 72px;
+}
+.striv-level-num span { display: block; font-size: 13px; font-weight: 800; }
+.striv-level-num strong { display: block; font-size: 64px; font-weight: 900; font-stretch: 125%; line-height: 0.85; letter-spacing: -0.06em; }
+.striv-level-body { flex: 1; min-width: 220px; display: grid; gap: 9px; }
+.striv-level-title { font-size: 26px; font-weight: 880; font-stretch: 118%; letter-spacing: -0.03em; line-height: 1.05; }
+.striv-level-track { height: 15px; border-radius: 99px; background: rgba(18, 21, 18, 0.2); overflow: hidden; }
+.striv-level-track i { display: block; height: 100%; border-radius: 99px; background: #081214; transition: width 1s var(--ease-out); }
+.striv-level-note { font-size: 13.5px; font-weight: 680; opacity: 0.82; }
+
+/* 5-Ring Milestones Strip (Screenshot 1) */
+.striv-milestones {
+  background: #0f131b;
+  border: 1px solid rgba(238, 244, 248, 0.08);
+  border-radius: 26px;
+  padding: 24px 26px;
+  display: grid;
+  gap: 20px;
+}
+.striv-milestones h3 {
+  font-size: 22px;
+  font-weight: 700;
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+.striv-rings-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  text-align: center;
+}
+@media (min-width: 768px) { .striv-rings-row { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.striv-ring-item { display: grid; justify-items: center; gap: 8px; }
+.striv-ring-wrap { position: relative; width: 88px; height: 88px; display: grid; place-items: center; }
+.striv-ring-wrap svg { transform: rotate(-90deg); }
+.striv-ring-wrap .ring-val { position: absolute; font-size: 20px; font-weight: 900; font-stretch: 118%; color: var(--ink); }
+.striv-ring-label { font-size: 13px; font-weight: 760; color: var(--ink); line-height: 1.2; }
+.striv-ring-next { font-size: 11.5px; color: var(--soft); }
+
+/* Solid Volt Race Bib Banner (Screenshot 2) */
+.striv-bib-banner {
+  background: var(--volt);
+  color: #081214;
+  border-radius: 28px;
+  padding: clamp(24px, 3.5vw, 38px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  overflow: hidden;
+  box-shadow: 0 20px 50px -24px rgba(0, 245, 184, 0.3);
+}
+.striv-bib-dots { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-top: 12px; }
+.striv-bib-dots i { width: 12px; height: 12px; border-radius: 99px; background: rgba(18, 21, 18, 0.2); display: inline-block; }
+.striv-bib-dots i.on { background: #081214; }
+.striv-bib-card {
+  width: 240px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #ffffff;
+  color: #081214;
+  text-align: center;
+  transform: rotate(-3.5deg);
+  box-shadow: 0 24px 48px -18px rgba(0, 0, 0, 0.55);
+  animation: apexPin 0.75s var(--spring) both;
+  transition: transform 0.3s var(--spring);
+}
+.striv-bib-card:hover { transform: rotate(0deg) scale(1.04); }
+@keyframes apexPin {
+  0% { opacity: 0; transform: rotate(7deg) translateY(-48px) scale(0.92); }
+  100% { opacity: 1; transform: rotate(-3.5deg) translateY(0) scale(1); }
+}
+.striv-bib-head {
+  background: #081214;
+  color: var(--volt);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  padding: 9px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.striv-bib-head .pin-hole { width: 8px; height: 8px; border-radius: 99px; background: var(--volt); opacity: 0.85; }
+.striv-bib-body { padding: 14px 16px 16px; }
+.striv-bib-num { font-size: 46px; font-weight: 900; font-stretch: 122%; letter-spacing: -0.05em; line-height: 0.95; }
+
+/* ==========================================================================
+   Universal Page Styling Unification (All Views, Tables, Inputs, Buttons,
+   Modals, AI Coach Drawer, Sub-tabs, Training Plan, Exercises, Biomechanics)
+   ========================================================================== */
+
+/* Unify dark-slate inner tiles to warm dark moss-obsidian (#081214 / #1a1f1a) */
+main .bg-slate-900,
+main .bg-slate-900\/80,
+main .bg-slate-900\/70,
+main .bg-slate-900\/60,
+main .bg-slate-900\/50,
+main .bg-slate-950\/80,
+main .bg-slate-950\/70,
+[id$="-modal"] .bg-slate-900,
+[id$="-modal"] .bg-slate-900\/80,
+[id$="-modal"] .bg-slate-900\/70,
+#ai-copilot-drawer .bg-slate-900 {
+  background-color: rgba(18, 22, 18, 0.92) !important;
+  border-color: rgba(243, 246, 238, 0.1) !important;
+  border-radius: 18px !important;
+}
+
+main .border-slate-800,
+main .border-slate-800\/80,
+main .border-slate-800\/70,
+main .border-slate-800\/60,
+main .border-slate-700,
+main .border-slate-700\/80,
+main .border-slate-700\/70,
+[id$="-modal"] .border-slate-800,
+[id$="-modal"] .border-slate-700 {
+  border-color: rgba(243, 246, 238, 0.1) !important;
+}
+
+main .text-slate-400,
+main .text-slate-500 { color: #93a4b8 !important; }
+main .text-slate-300 { color: #d9e3ee !important; }
+main .text-white { color: #eef4f8 !important; }
+
+/* Bold wide Archivo headings inside every card/section */
+main h2, main h3, main h4,
+[id$="-modal"] h3,
+#ai-copilot-drawer .text-sm.font-bold {
+  font-family: 'Space Grotesk', system-ui, sans-serif !important;
+  font-stretch: 100% !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.025em;
+}
+
+/* Tactile 3D Buttons globally across ALL pages */
+main button.bg-emerald-500,
+main a.bg-emerald-500,
+[id$="-modal"] button.bg-emerald-500,
+#ai-copilot-drawer button.bg-emerald-500 {
+  background: var(--volt) !important;
+  color: #081214 !important;
+  font-weight: 820 !important;
+  border-radius: 15px !important;
+  box-shadow: 0 4px 0 var(--volt-dark) !important;
+  transition: transform 0.2s var(--spring), box-shadow 0.14s var(--ease-out) !important;
+}
+main button.bg-emerald-500:hover,
+[id$="-modal"] button.bg-emerald-500:hover { transform: translateY(-2px); }
+main button.bg-emerald-500:active,
+[id$="-modal"] button.bg-emerald-500:active { transform: translateY(4px) !important; box-shadow: none !important; }
+
+main button.bg-violet-500,
+main a.bg-violet-500,
+main button.bg-indigo-500,
+main a.bg-indigo-500,
+[id$="-modal"] a.bg-indigo-500 {
+  background: var(--violet) !important;
+  color: #081214 !important;
+  font-weight: 820 !important;
+  border-radius: 15px !important;
+  box-shadow: 0 4px 0 #7b5cd6 !important;
+  transition: transform 0.2s var(--spring), box-shadow 0.14s var(--ease-out) !important;
+}
+main button.bg-violet-500:hover,
+main button.bg-indigo-500:hover,
+main a.bg-indigo-500:hover { transform: translateY(-2px); }
+main button.bg-violet-500:active,
+main button.bg-indigo-500:active,
+main a.bg-indigo-500:active { transform: translateY(4px) !important; box-shadow: none !important; }
+
+main button.bg-orange-500,
+main a.bg-orange-500 {
+  background: var(--orange) !important;
+  color: #081214 !important;
+  font-weight: 820 !important;
+  border-radius: 15px !important;
+  box-shadow: 0 4px 0 #b84a1e !important;
+  transition: transform 0.2s var(--spring), box-shadow 0.14s var(--ease-out) !important;
+}
+main button.bg-orange-500:active,
+main a.bg-orange-500:active { transform: translateY(4px) !important; box-shadow: none !important; }
+
+/* Sub-tab active pills inside AuraSync, Exercises, etc. */
+[data-as-tab],
+[data-as-date],
+[data-ex-tab] {
+  border-radius: 12px !important;
+  font-weight: 720 !important;
+  transition: transform 0.2s var(--spring), background 0.18s, color 0.18s !important;
+}
+[data-as-tab]:active,
+[data-as-date]:active,
+[data-ex-tab]:active { transform: scale(0.95); }
+
+[data-as-date].bg-emerald-500\/20 {
+  background: var(--volt) !important;
+  color: #081214 !important;
+  font-weight: 850 !important;
+}
+
+/* Inputs, Selects & Textareas across all pages & modals */
+main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
+main select,
+main textarea,
+[id$="-modal"] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
+[id$="-modal"] select,
+[id$="-modal"] textarea,
+header select,
+#ai-copilot-drawer input {
+  background-color: #090c12 !important;
+  border: 1.5px solid rgba(238, 244, 248, 0.14) !important;
+  border-radius: 15px !important;
+  color: #eef4f8 !important;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;
+  transition: border-color 0.2s, box-shadow 0.2s !important;
+}
+main input:focus, main select:focus, main textarea:focus,
+[id$="-modal"] input:focus, [id$="-modal"] select:focus, [id$="-modal"] textarea:focus,
+#ai-copilot-drawer input:focus {
+  outline: none !important;
+  border-color: var(--volt) !important;
+  box-shadow: 0 0 0 3px rgba(0, 245, 184, 0.18) !important;
+}
+
+/* Tables across ALL views */
+main table thead th {
+  font-family: 'Space Grotesk', system-ui, sans-serif !important;
+  font-size: 10.5px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.06em !important;
+  color: #93a4b8 !important;
+}
+main table tbody tr {
+  border-color: rgba(238, 244, 248, 0.07) !important;
+  transition: background-color 0.16s ease, transform 0.2s var(--spring);
+}
+main table tbody tr:hover {
+  background-color: rgba(0, 245, 184, 0.05) !important;
+}
+
+/* Modals & AI Coach Drawer entrance animation */
+[id$="-modal"].flex > div {
+  background: #10141c !important;
+  border: 1px solid rgba(238, 244, 248, 0.14) !important;
+  border-radius: 28px !important;
+  box-shadow: 0 36px 90px -24px rgba(0, 0, 0, 0.95) !important;
+  animation: apexModalPop 0.34s var(--spring) both;
+}
+@keyframes apexModalPop {
+  from { opacity: 0; transform: translateY(18px) scale(0.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+#ai-copilot-drawer {
+  background: rgba(11, 15, 22, 0.98) !important;
+  border-left: 1px solid rgba(0, 245, 184, 0.22) !important;
+}
+#ai-copilot-drawer:not(.hidden) {
+  animation: apexDrawerIn 0.32s var(--ease-out) both;
+}
+@keyframes apexDrawerIn {
+  from { transform: translateX(100%); opacity: 0.6; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+/* Tactile 3D AI Coach Header Button (matches + Log Session physics) */
+header [data-ai-open],
+.apex-ai-btn {
+  background: var(--violet) !important;
+  color: var(--black) !important;
+  border: 0 !important;
+  border-radius: 15px !important;
+  font-weight: 800 !important;
+  box-shadow: 0 4px 0 #6c4fd6 !important;
+  transition: transform 0.2s var(--spring), box-shadow 0.14s var(--ease-out), filter 0.15s !important;
+}
+header [data-ai-open] svg,
+header [data-ai-open] i,
+.apex-ai-btn svg,
+.apex-ai-btn i {
+  color: var(--black) !important;
+  stroke: var(--black) !important;
+}
+header [data-ai-open]:hover,
+.apex-ai-btn:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+header [data-ai-open]:active,
+.apex-ai-btn:active {
+  transform: translateY(4px) !important;
+  box-shadow: none !important;
+}
+/* Inline "Ask AI Coach →" links inside insight cards */
+.apex-ai-link {
+  background: transparent !important;
+  border: 0 !important;
+  padding: 2px 4px !important;
+  color: var(--volt) !important;
+  font-weight: 760 !important;
+  box-shadow: none !important;
+  transition: transform 0.18s var(--spring), opacity 0.15s !important;
+}
+.apex-ai-link:hover {
+  transform: translateX(2px);
+  opacity: 0.9;
+}
+
+/* Accent world pills for solid top section banners */
+.world-banner {
+  border-radius: 26px;
+  padding: 20px 26px;
+  color: #081214;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.8);
+  animation: apexDeal 0.45s var(--ease-out) both;
+}
+.world-banner h2 {
+  font-size: clamp(24px, 3vw, 34px);
+  font-weight: 900;
+  font-stretch: 122%;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: #081214 !important;
+}
+.world-banner p {
+  font-size: 13px;
+  font-weight: 680;
+  color: rgba(18, 21, 18, 0.78) !important;
+  margin-top: 4px;
+}
+.world-banner.wb-violet { background: var(--violet); }
+.world-banner.wb-orange { background: var(--orange); }
+.world-banner.wb-blue   { background: var(--blue); }
+.world-banner.wb-yellow { background: var(--yellow); }
+.world-banner.wb-volt   { background: var(--volt); }
+.world-banner .wb-pill {
+  background: #081214;
+  color: #eef4f8;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 8px 16px;
+  border-radius: 14px;
+  white-space: nowrap;
+}
+
+/* Keep scrollbars & focus crisp */
+:focus-visible {
+  outline: 2.5px solid var(--volt);
+  outline-offset: 2px;
+}
+
+/* Subtle custom scrollbars */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: #080a0e; }
+::-webkit-scrollbar-thumb { background: rgba(176, 185, 170, 0.25); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(0, 245, 184, 0.45); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

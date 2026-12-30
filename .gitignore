@@ -1,0 +1,10 @@
+node_modules/
+.env
+data/config.json
+data/exercises_store.json
+data/users.json
+data/sessions.json
+data/nutrition_store.json
+data/user_integrations.json
+data/exercises_users/
+.DS_Store

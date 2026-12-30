@@ -1,0 +1,2720 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Apex Performance Lab — Athletic Telemetry &amp; AuraSync</title>
+  <link rel="icon" type="image/svg+xml" href="/app-icon.svg" />
+  <link rel="icon" type="image/png" href="/app-icon-512.png" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="/apex-chart-theme.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="stylesheet" href="/apex-theme.css" />
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #0b0f19;
+      color: #f1f5f9;
+    }
+    .glass-card {
+      background: rgba(17, 24, 39, 0.85);
+      border: 1px solid rgba(51, 65, 85, 0.6);
+      backdrop-filter: blur(8px);
+    }
+    .nav-item.active {
+      background: rgba(16, 185, 129, 0.14);
+      color: #34d399;
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased overflow-x-hidden">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebar-backdrop" class="fixed inset-0 bg-black/60 z-30 hidden lg:hidden"></div>
+
+  <div class="flex min-h-screen">
+    <!-- Sidebar -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-64 bg-slate-950 border-r border-slate-800/80 transform -translate-x-full lg:translate-x-0 lg:static transition-transform duration-200 flex flex-col">
+      <div class="p-5 flex items-center justify-between border-b border-slate-800/80">
+        <div class="flex items-center gap-2.5">
+          <img src="/app-icon.svg" alt="Apex Lab" class="w-10 h-10 rounded-[13px] shadow-[0_6px_18px_-6px_rgba(0,245,184,0.4)] shrink-0" />
+          <div>
+            <div class="apex-display font-bold text-[19px] text-white tracking-[-0.04em] leading-none flex items-center gap-1.5">
+              <span>APEX</span>
+              <span class="px-1.5 py-0.5 rounded-md bg-[#00f5b8] text-[#081214] text-[9px] font-extrabold tracking-wider uppercase leading-none">Lab</span>
+            </div>
+            <div class="text-[9.5px] font-bold text-[#93a4b8] uppercase tracking-[0.12em] mt-1">Performance OS</div>
+          </div>
+        </div>
+        <button id="close-sidebar-btn" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800" aria-label="Close navigation">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <nav class="p-3 flex-1 space-y-1.5">
+        <button data-view="overview" data-tip="Daily readiness, tiles, level &amp; milestones." class="nav-item active w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium border border-transparent text-slate-300 hover:bg-slate-800/60 transition">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+          <span>Overview</span>
+        </button>
+        <button data-view="aurasync" data-tip="Fitbit Air sleep, HRV, SpO2 &amp; dual tally." class="nav-item w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-sm font-medium border border-transparent text-slate-300 hover:bg-slate-800/60 transition">
+          <span class="flex items-center gap-3 whitespace-nowrap">
+            <i data-lucide="heart-pulse" class="w-4 h-4 text-cyan-400 shrink-0"></i>
+            <span>AuraSync</span>
+          </span>
+          <span class="flex items-center gap-1.5 shrink-0">
+            <span id="aurasync-nav-score" class="hidden text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300"></span>
+            <span id="aurasync-nav-dot" class="w-2 h-2 rounded-full bg-slate-600"></span>
+          </span>
+        </button>
+        <button data-view="sessions" data-tip="Deduplicated Garmin + Strava sessions." class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium border border-transparent text-slate-300 hover:bg-slate-800/60 transition">
+          <i data-lucide="flame" class="w-4 h-4"></i>
+          <span>Workout Log</span>
+        </button>
+        <button data-view="exercises" data-tip="AI-extracted Strava lifts &amp; e1RM trends." class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium border border-transparent text-slate-300 hover:bg-slate-800/60 transition">
+          <i data-lucide="dumbbell" class="w-4 h-4 text-violet-400"></i>
+          <span>Exercises</span>
+        </button>
+        <button data-view="nutrition" data-tip="AI meal parser &amp; Indian food logger." class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium border border-transparent text-slate-300 hover:bg-slate-800/60 transition">
+          <i data-lucide="utensils" class="w-4 h-4 text-[#ffb830]"></i>
+          <span>Nutrition</span>
+        </button>
+        <button data-view="biomechanics" data-tip="GCT, Vertical Ratio, Power &amp; race times." class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium border border-transparent text-slate-300 hover:bg-slate-800/60 transition">
+          <i data-lucide="microscope" class="w-4 h-4"></i>
+          <span>Biomechanics & Tests</span>
+        </button>
+        <button data-view="planner" data-tip="Weekly microcycle &amp; AI plan generator." class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium border border-transparent text-slate-300 hover:bg-slate-800/60 transition">
+          <i data-lucide="calendar-days" class="w-4 h-4"></i>
+          <span>Training Plan</span>
+        </button>
+        <button data-view="athletes" data-tip="Your race bib, profile &amp; athlete roster." class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium border border-transparent text-slate-300 hover:bg-slate-800/60 transition">
+          <i data-lucide="users" class="w-4 h-4"></i>
+          <span>Athletes Roster</span>
+        </button>
+        <button data-view="strava" data-tip="Manage Strava OAuth &amp; live sync." class="nav-item w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium border border-transparent text-slate-300 hover:bg-slate-800/60 transition">
+          <span class="flex items-center gap-3">
+            <i data-lucide="refresh-cw" class="w-4 h-4 text-orange-400"></i>
+            <span>Strava Sync</span>
+          </span>
+          <span id="strava-nav-dot" class="w-2 h-2 rounded-full bg-slate-600"></span>
+        </button>
+      </nav>
+
+      <div class="p-4 border-t border-slate-800/80 space-y-2.5">
+        <div id="sidebar-user-card" class="hidden rounded-2xl p-2.5 bg-[#0a0e15] border border-white/10 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <img id="sb-user-img" src="" alt="" class="hidden w-8 h-8 rounded-xl object-cover shrink-0 border border-[#00f5b8]/40" />
+            <div id="sb-user-init" class="w-8 h-8 rounded-xl bg-[#00f5b8] text-[#081214] font-extrabold text-xs grid place-items-center shrink-0">AR</div>
+            <div class="min-w-0">
+              <div id="sb-user-name" class="text-xs font-bold text-white truncate">Signed In</div>
+              <div id="sb-user-email" class="text-[10px] text-slate-400 truncate">—</div>
+            </div>
+          </div>
+          <button id="sidebar-logout-btn" title="Sign Out" class="p-1.5 rounded-lg text-slate-400 hover:text-[#ff5d6c] hover:bg-white/5 transition shrink-0">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <a id="sidebar-welcome-link" href="/welcome" class="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-extrabold tracking-tight btn-volt">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+          <span>Landing Showcase</span>
+        </a>
+        <div class="text-xs font-medium text-slate-400 uppercase tracking-wider pt-1">Data Tools</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="export-csv-btn" class="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/70 text-xs font-medium text-slate-200 transition">
+            <i data-lucide="download" class="w-3.5 h-3.5 text-emerald-400"></i>
+            Export CSV
+          </button>
+          <label for="import-csv-input" class="cursor-pointer flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/70 text-xs font-medium text-slate-200 transition">
+            <i data-lucide="upload" class="w-3.5 h-3.5 text-sky-400"></i>
+            Import CSV
+          </label>
+          <input id="import-csv-input" type="file" accept=".csv" class="hidden" />
+        </div>
+        <button id="reset-demo-btn" class="w-full py-1.5 text-xs text-slate-400 hover:text-slate-200 transition">
+          Reset local data
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Bar -->
+      <header class="sticky top-0 z-20 bg-slate-950/85 backdrop-blur-md border-b border-slate-800/80 px-4 sm:px-6 py-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <button id="open-sidebar-btn" class="lg:hidden p-2 rounded-lg text-slate-300 hover:bg-slate-800" aria-label="Open navigation">
+              <i data-lucide="menu" class="w-5 h-5"></i>
+            </button>
+            <div>
+              <h1 id="page-title" class="text-lg sm:text-xl font-bold text-white leading-tight">Performance Overview</h1>
+              <p id="page-subtitle" class="text-xs text-slate-400">Telemetry, workload balance, and readiness trends</p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <!-- Athlete Selector -->
+            <div class="flex items-center gap-2 bg-slate-900 border border-slate-700/80 rounded-xl px-2.5 py-1.5">
+              <i data-lucide="user-check" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+              <select id="athlete-select" class="bg-transparent text-xs sm:text-sm font-medium text-slate-100 focus:outline-none cursor-pointer pr-1">
+              </select>
+            </div>
+
+            <!-- Range Selector -->
+            <div id="range-selector" class="inline-flex rounded-xl bg-slate-900 border border-slate-700/80 p-0.5 text-xs font-medium">
+              <button data-range="7" class="range-btn px-2.5 py-1 rounded-lg text-slate-300 hover:text-white transition">7D</button>
+              <button data-range="30" class="range-btn px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 transition">30D</button>
+              <button data-range="90" class="range-btn px-2.5 py-1 rounded-lg text-slate-300 hover:text-white transition">90D</button>
+            </div>
+
+            <!-- AI Coach Button -->
+            <button data-ai-open="1" class="apex-ai-btn flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm whitespace-nowrap">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+              <span>AI Coach</span>
+            </button>
+
+            <!-- Quick Log Button -->
+            <button id="open-log-modal-btn" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs sm:text-sm transition shadow-lg shadow-emerald-500/20">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Log Session</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Content Views -->
+      <main class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto space-y-6">
+
+        <!-- VIEW 1: OVERVIEW -->
+        <section id="view-overview" class="space-y-6">
+          <!-- STRIV-Inspired Stadium Spotlight Hero & 4 Colored World Tiles -->
+          <div class="striv-hero grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <!-- Left: Concentric Stadium Ring + Greeting + Live Directive -->
+            <div class="lg:col-span-7 flex flex-col sm:flex-row items-center gap-6">
+              <div class="relative shrink-0 grid place-items-center w-[204px] h-[204px]">
+                <svg id="ov-apex-dial" class="apex-dial w-full h-full" viewBox="0 0 196 196" role="img" aria-label="Interactive 4-signal readiness dial">
+                  <!-- Outer rotating degree reticle -->
+                  <circle class="apex-reticle" cx="98" cy="98" r="91" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="1.5" stroke-dasharray="2 7.5" />
+                  <!-- Inner counter-rotating subtle ring -->
+                  <circle class="apex-reticle-inner" cx="98" cy="98" r="61" fill="none" stroke="rgba(0,245,184,0.22)" stroke-width="1" stroke-dasharray="4 10" />
+                  <!-- Dark core -->
+                  <circle id="ov-dial-core" class="apex-dial-core" cx="98" cy="98" r="56" />
+                  <!-- Background arc tracks -->
+                  <circle class="apex-dial-track" cx="98" cy="98" r="76" stroke-width="9" pathLength="100" stroke-dasharray="20 80" transform="rotate(-172 98 98)" />
+                  <circle class="apex-dial-track" cx="98" cy="98" r="76" stroke-width="9" pathLength="100" stroke-dasharray="20 80" transform="rotate(-82 98 98)" />
+                  <circle class="apex-dial-track" cx="98" cy="98" r="76" stroke-width="9" pathLength="100" stroke-dasharray="20 80" transform="rotate(8 98 98)" />
+                  <circle class="apex-dial-track" cx="98" cy="98" r="76" stroke-width="9" pathLength="100" stroke-dasharray="20 80" transform="rotate(98 98 98)" />
+                  <!-- Interactive 4-signal arcs (hover to inspect, click to jump) -->
+                  <circle class="apex-dial-arc" data-sector="recovery" data-nav-jump="aurasync" cx="98" cy="98" r="76" stroke="#a58bff" color="#a58bff" stroke-width="10" stroke-opacity="0.92" pathLength="100" stroke-dasharray="20 80" transform="rotate(-172 98 98)"><title>Recovery · Click to open AuraSync</title></circle>
+                  <circle class="apex-dial-arc" data-sector="strength" data-nav-jump="exercises" cx="98" cy="98" r="76" stroke="#ff5d6c" color="#ff5d6c" stroke-width="10" stroke-opacity="0.92" pathLength="100" stroke-dasharray="20 80" transform="rotate(-82 98 98)"><title>Strength · Click to open Exercises</title></circle>
+                  <circle class="apex-dial-arc" data-sector="load" data-nav-jump="sessions" cx="98" cy="98" r="76" stroke="#ffb830" color="#ffb830" stroke-width="10" stroke-opacity="0.94" pathLength="100" stroke-dasharray="20 80" transform="rotate(8 98 98)"><title>Workload · Click to open Sessions</title></circle>
+                  <circle class="apex-dial-arc" data-sector="biomech" data-nav-jump="biomechanics" cx="98" cy="98" r="76" stroke="#38d9ff" color="#38d9ff" stroke-width="10" stroke-opacity="0.94" pathLength="100" stroke-dasharray="20 80" transform="rotate(98 98 98)"><title>Biomechanics · Click to open Lab</title></circle>
+                  <!-- Orbiting live telemetry beacon -->
+                  <g class="apex-dial-beacon">
+                    <circle cx="98" cy="7" r="3" fill="#00f5b8" style="filter: drop-shadow(0 0 6px #00f5b8)" />
+                  </g>
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-4">
+                  <span id="ov-hero-score" class="text-4xl font-black text-white apex-display leading-none transition-all">—</span>
+                  <span id="ov-hero-label" class="text-[10px] font-bold text-[#00f5b8] mt-1 tracking-tight transition-all">Syncing...</span>
+                  <span id="ov-hero-sub" class="text-[9px] font-semibold text-[#93a4b8] mt-0.5 leading-tight hidden"></span>
+                </div>
+              </div>
+              <div class="space-y-3 text-center sm:text-left min-w-0">
+                <div>
+                  <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-1">
+                    <span id="ov-hero-greeting" class="text-2xl sm:text-3xl font-black text-white apex-display leading-tight">Good morning</span>
+                    <span id="ov-hero-agreement" class="striv-pill volt hidden">80% match</span>
+                  </div>
+                  <div id="ov-hero-date" class="text-xs font-medium text-[#b0b9aa]">Real live telemetry from Garmin · Fitbit Air · Strava</div>
+                </div>
+                <p id="ov-hero-directive" class="text-xs sm:text-sm text-[#e6ebdf] leading-relaxed max-w-lg">Loading live dual-device readiness, sleep debt, ACWR, and autonomic signals...</p>
+                <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 pt-1">
+                  <span class="striv-streak"><strong id="ov-hero-sessions">0</strong><span>real sessions</span></span>
+                  <button id="overview-sync-aurasync-btn" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-bold flex items-center gap-1.5 transition">
+                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-[#00f5b8]"></i>
+                    <span>Sync to Athlete</span>
+                  </button>
+                  <button id="overview-open-aurasync-btn" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-bold flex items-center gap-1.5 transition">
+                    <span>AuraSync</span>
+                    <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: 4 Vibrant Colored World Tiles (STRIV Inner-App Pattern) -->
+            <div class="lg:col-span-5 striv-tiles">
+              <button data-nav-jump="aurasync" class="striv-tile t-violet">
+                <div class="tile-top"><span>AuraSync</span><span class="tile-badge">↗</span></div>
+                <div>
+                  <div id="ov-tile-sleep" class="tile-fig">—</div>
+                  <div id="ov-tile-sleep-sub" class="tile-sub">Fitbit Air sleep</div>
+                </div>
+              </button>
+              <button data-nav-jump="exercises" class="striv-tile t-orange">
+                <div class="tile-top"><span>Exercises</span><span class="tile-badge">↗</span></div>
+                <div>
+                  <div id="ov-tile-ex" class="tile-fig">—</div>
+                  <div id="ov-tile-ex-sub" class="tile-sub">AI Strava lifts</div>
+                </div>
+              </button>
+              <button data-nav-jump="sessions" class="striv-tile t-yellow">
+                <div class="tile-top"><span>Load &amp; ACWR</span><span class="tile-badge">↗</span></div>
+                <div>
+                  <div id="ov-tile-acwr" class="tile-fig">—</div>
+                  <div id="ov-tile-acwr-sub" class="tile-sub">7d / 28d ratio</div>
+                </div>
+              </button>
+              <button data-nav-jump="biomechanics" class="striv-tile t-blue">
+                <div class="tile-top"><span>Biomechanics</span><span class="tile-badge">↗</span></div>
+                <div>
+                  <div id="ov-tile-vo2" class="tile-fig">—</div>
+                  <div id="ov-tile-vo2-sub" class="tile-sub">Dual VO2 Max</div>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Hidden legacy IDs kept synced seamlessly -->
+          <div id="aurasync-overview-strip" class="hidden">
+            <span id="overview-garmin-badge"></span>
+            <span id="overview-fitbit-badge"></span>
+            <div id="overview-aurasync-summary"></div>
+          </div>
+
+          <!-- STRIV Screenshot 1 Trio: 4 Solid Colored Metric Cards + Volt Level Banner + 5-Ring Milestones -->
+          <div id="striv-overview-trio" class="space-y-4">
+            <div class="striv-4cards" id="striv-4cards-grid"></div>
+            <div class="striv-level-banner" id="striv-level-banner"></div>
+            <div class="striv-milestones" id="striv-milestones-card"></div>
+          </div>
+
+          <!-- AI Daily Performance Briefing -->
+          <div id="ai-overview-briefing"></div>
+
+          <!-- KPI Row -->
+          <div id="kpi-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"></div>
+
+          <!-- Charts Row -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div class="apex-chart-card accent-mint lg:col-span-2">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <div class="flex items-center gap-3">
+                  <span class="apex-kpi-icon" style="--kpi-accent:#00f5b8;--kpi-lip:#00a37b"><i data-lucide="bar-chart-3" class="w-4 h-4"></i></span>
+                  <div>
+                    <h2 class="text-sm font-bold text-white">Training Load &amp; Readiness Trend</h2>
+                    <p class="text-xs text-slate-400">Daily session load (bars) vs. morning readiness score (line)</p>
+                  </div>
+                </div>
+                <span id="trend-summary-badge" class="apex-chart-badge"></span>
+              </div>
+              <div class="relative h-72">
+                <canvas id="loadTrendChart"></canvas>
+              </div>
+            </div>
+
+            <div class="apex-chart-card accent-cyan">
+              <div class="flex items-center gap-3 mb-4">
+                <span class="apex-kpi-icon" style="--kpi-accent:#38d9ff;--kpi-lip:#1e96b8"><i data-lucide="pie-chart" class="w-4 h-4"></i></span>
+                <div>
+                  <h2 class="text-sm font-bold text-white">Heart Rate Zone Distribution</h2>
+                  <p class="text-xs text-slate-400">Time in intensity zones for selected range</p>
+                </div>
+              </div>
+              <div class="relative h-72">
+                <canvas id="zoneChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Recent Sessions Preview -->
+          <div class="apex-chart-card accent-iris">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div>
+                <h2 class="text-sm font-semibold text-white">Recent Training Sessions</h2>
+                <p class="text-xs text-slate-400">Click any session to inspect telemetry notes</p>
+              </div>
+              <button id="view-all-sessions-btn" class="text-xs font-medium text-emerald-400 hover:text-emerald-300 flex items-center gap-1">
+                View full log <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr class="border-b border-slate-800 text-xs uppercase text-slate-400">
+                    <th class="py-2.5 pr-4 font-medium">Date</th>
+                    <th class="py-2.5 pr-4 font-medium">Session</th>
+                    <th class="py-2.5 pr-4 font-medium">Discipline</th>
+                    <th class="py-2.5 pr-4 font-medium">Duration</th>
+                    <th class="py-2.5 pr-4 font-medium">Avg HR</th>
+                    <th class="py-2.5 pr-4 font-medium">Load</th>
+                    <th class="py-2.5 text-right font-medium">RPE</th>
+                  </tr>
+                </thead>
+                <tbody id="recent-sessions-tbody" class="divide-y divide-slate-800/60"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 2: WORKOUT LOG -->
+        <section id="view-sessions" class="hidden space-y-5">
+          <div class="world-banner wb-yellow">
+            <div>
+              <h2>Workout Log</h2>
+              <p>Deduplicated Garmin + Strava sessions with per-workout telemetry &amp; AI notes.</p>
+            </div>
+            <span class="wb-pill">Garmin · Strava Merged</span>
+          </div>
+          <div id="ai-sessions-briefing"></div>
+          <div class="glass-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2.5 flex-1 min-w-[220px]">
+              <div class="relative flex-1 max-w-xs">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input id="session-search" type="text" placeholder="Search workouts or notes..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-900 border border-slate-700/80 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
+              </div>
+              <select id="discipline-filter" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700/80 text-sm text-slate-200 focus:outline-none focus:border-emerald-500">
+                <option value="All">All Disciplines</option>
+                <option value="Running">Running</option>
+                <option value="Strength">Strength</option>
+                <option value="Cycling">Cycling</option>
+                <option value="Mobility">Mobility</option>
+              </select>
+              <select id="sort-sessions" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700/80 text-sm text-slate-200 focus:outline-none focus:border-emerald-500">
+                <option value="date-desc">Newest First</option>
+                <option value="load-desc">Highest Load</option>
+                <option value="duration-desc">Longest Duration</option>
+                <option value="hr-desc">Highest Avg HR</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <button id="dedup-sessions-btn" class="apex-sec-btn flex items-center gap-1.5 whitespace-nowrap" style="background:#ffb830;color:#081214;border:0;box-shadow:0 3px 0 #c28612">
+                <i data-lucide="git-merge" class="w-3.5 h-3.5"></i>
+                <span>Deduplicate Garmin &amp; Strava</span>
+              </button>
+              <div id="session-count-label" class="text-xs font-medium text-slate-400"></div>
+            </div>
+          </div>
+
+          <div class="apex-chart-card accent-amber">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr class="border-b border-slate-800 text-xs uppercase text-slate-400">
+                    <th class="py-2.5 pr-4 font-medium">Date</th>
+                    <th class="py-2.5 pr-4 font-medium">Session</th>
+                    <th class="py-2.5 pr-4 font-medium">Discipline</th>
+                    <th class="py-2.5 pr-4 font-medium">Duration</th>
+                    <th class="py-2.5 pr-4 font-medium">Distance</th>
+                    <th class="py-2.5 pr-4 font-medium">Avg HR</th>
+                    <th class="py-2.5 pr-4 font-medium">Load</th>
+                    <th class="py-2.5 pr-4 font-medium">RPE</th>
+                    <th class="py-2.5 text-right font-medium">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="full-sessions-tbody" class="divide-y divide-slate-800/60"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: AI EXERCISES (LIST, TRENDS & LOGS) -->
+        <section id="view-exercises" class="hidden space-y-5">
+          <div class="world-banner wb-orange">
+            <div>
+              <h2>Exercises &amp; Strength</h2>
+              <p>AI-extracted lifts from Strava workout descriptions, muscle balance &amp; e1RM trends.</p>
+            </div>
+            <span class="wb-pill">Gemini AI Parser</span>
+          </div>
+          <div id="exercises-native-root" class="space-y-5"></div>
+        </section>
+
+        <!-- VIEW: NUTRITION & INDIAN FOOD LOG -->
+        <section id="view-nutrition" class="hidden space-y-5">
+          <div class="world-banner wb-yellow">
+            <div>
+              <h2>Nutrition &amp; Indian Foods</h2>
+              <p>Generate structured meal logs from free-text or food photos, or quick-add 260+ Indian, fried &amp; global dishes.</p>
+            </div>
+            <span class="wb-pill">AI Parser + Indian DB</span>
+          </div>
+          <div id="nutrition-native-root" class="space-y-5"></div>
+        </section>
+
+        <!-- VIEW 3: BIOMECHANICS & LAB TESTS -->
+        <section id="view-biomechanics" class="hidden space-y-6">
+          <div class="world-banner wb-blue">
+            <div>
+              <h2>Biomechanics &amp; Lab</h2>
+              <p>Garmin Running Dynamics (GCT, VR%, Power), 80/20 polarization, fatigue risk &amp; race predictor.</p>
+            </div>
+            <span class="wb-pill">Live Dynamics + AuraSync</span>
+          </div>
+          <div id="ai-biomechanics-briefing"></div>
+          <div id="biomechanics-aurasync-root" class="space-y-5"></div>
+          <div class="grid grid-cols-1 lg:grid-cols-5 gap-5">
+            <!-- Radar Profile -->
+            <div class="apex-chart-card accent-cyan lg:col-span-2">
+              <h2 class="text-sm font-bold text-white">Athletic Benchmark Profile</h2>
+              <p class="text-xs text-slate-400 mb-4">Normalized score (0–100) vs. discipline target</p>
+              <div class="relative h-72">
+                <canvas id="radarChart"></canvas>
+              </div>
+            </div>
+
+            <!-- Lab Metrics Cards -->
+            <div class="lg:col-span-3 space-y-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h2 class="text-sm font-bold text-white">Latest Lab Diagnostics</h2>
+                  <p class="text-xs text-slate-400">Force-plate, metabolic, and gait telemetry</p>
+                </div>
+                <button id="open-lab-modal-btn" class="apex-sec-btn flex items-center gap-1.5" style="background:#38d9ff;color:#081214;border:0;box-shadow:0 3px 0 #1e96b8">
+                  <i data-lucide="flask-conical" class="w-3.5 h-3.5"></i> Record Lab Test
+                </button>
+              </div>
+              <div id="lab-metrics-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+            </div>
+          </div>
+
+          <!-- Lab History -->
+          <div class="apex-chart-card accent-iris">
+            <h2 class="text-sm font-semibold text-white mb-3">Lab Assessment History</h2>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr class="border-b border-slate-800 text-xs uppercase text-slate-400">
+                    <th class="py-2 pr-4 font-medium">Date</th>
+                    <th class="py-2 pr-4 font-medium">VO2 Max</th>
+                    <th class="py-2 pr-4 font-medium">CMJ Height</th>
+                    <th class="py-2 pr-4 font-medium">GCT (ms)</th>
+                    <th class="py-2 pr-4 font-medium">L/R Balance</th>
+                    <th class="py-2 font-medium">Threshold Pace</th>
+                  </tr>
+                </thead>
+                <tbody id="lab-history-tbody" class="divide-y divide-slate-800/60"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 4: TRAINING PLAN -->
+        <section id="view-planner" class="hidden space-y-5">
+          <div class="world-banner wb-volt">
+            <div>
+              <h2>Training Plan</h2>
+              <p>Build your weekly microcycle or let Gemini AI adapt 7 days to your ACWR, sleep &amp; HRV.</p>
+            </div>
+            <span class="wb-pill">Adaptive 7-Day Plan</span>
+          </div>
+          <div class="apex-neural-banner flex-wrap justify-between">
+            <div class="flex items-center gap-3.5">
+              <span class="apex-neural-icon"><i data-lucide="calendar-days" class="w-5 h-5"></i></span>
+              <div>
+                <h2 class="text-base font-bold text-white">Weekly Microcycle Planner</h2>
+                <p class="text-xs text-slate-400">Click any workout card to toggle completion, or add a planned session</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+              <div class="text-right">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Planned Weekly Load</div>
+                <div id="planned-load-total" class="text-lg font-extrabold text-[#00f5b8]">0 AU</div>
+              </div>
+              <button id="ai-generate-plan-btn" class="px-3.5 py-2 rounded-xl bg-violet-500 hover:bg-violet-400 text-white font-semibold text-xs flex items-center gap-1.5 transition whitespace-nowrap">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                <span>Generate AI Week</span>
+              </button>
+              <button id="open-plan-modal-btn" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs flex items-center gap-1.5 transition whitespace-nowrap">
+                <i data-lucide="calendar-plus" class="w-4 h-4"></i> Add Planned Day
+              </button>
+            </div>
+          </div>
+
+          <div id="weekly-planner-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-7 gap-3"></div>
+        </section>
+
+        <!-- VIEW 5: ATHLETES ROSTER (ME / RACE BIB) -->
+        <section id="view-athletes" class="hidden space-y-5">
+          <div id="striv-bib-mount"></div>
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base font-semibold text-white">Coach Roster</h2>
+              <p class="text-xs text-slate-400">Select an athlete to load their telemetry across all views</p>
+            </div>
+            <button id="open-athlete-modal-btn" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs flex items-center gap-1.5 transition">
+              <i data-lucide="user-plus" class="w-4 h-4"></i> Add Athlete
+            </button>
+          </div>
+          <div id="athletes-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </section>
+
+        <!-- VIEW 7: AURASYNC (NATIVE PHYSIO OS — NO IFRAME) -->
+        <section id="view-aurasync" class="hidden space-y-5">
+          <div class="world-banner wb-violet">
+            <div>
+              <h2>AuraSync Physio</h2>
+              <p>Live Garmin Forerunner 265 + Fitbit Air (Google Health v4) recovery, sleep &amp; dual tally.</p>
+            </div>
+            <span class="wb-pill">Real Telemetry Only</span>
+          </div>
+          <div id="ai-aurasync-briefing"></div>
+          <div id="aurasync-native-root" class="space-y-5"></div>
+        </section>
+
+        <!-- VIEW 6: STRAVA SYNC -->
+        <section id="view-strava" class="hidden space-y-6">
+          <div class="world-banner wb-orange">
+            <div>
+              <h2>Strava Sync</h2>
+              <p>OAuth 2.0 connection syncing runs, lifts &amp; workout descriptions for cross-device merge.</p>
+            </div>
+            <span class="wb-pill">activity:read_all</span>
+          </div>
+          <div id="ai-strava-briefing"></div>
+          <!-- OAuth Connection Card -->
+          <div class="apex-chart-card accent-coral">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+              <div class="flex items-center gap-4">
+                <div class="apex-kpi-icon" style="width:48px;height:48px;border-radius:16px;--kpi-accent:#ff5d6c;--kpi-lip:#b83240">
+                  <i data-lucide="activity" class="w-6 h-6"></i>
+                </div>
+                <div>
+                  <div class="flex items-center gap-2.5">
+                    <h2 class="text-base font-bold text-white">Strava OAuth Connection</h2>
+                    <span id="strava-status-pill" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-800 text-slate-300">Not Connected</span>
+                  </div>
+                  <p id="strava-status-sub" class="text-xs text-slate-400 mt-1">Authorize once with Strava to automatically sync your profile, workouts, heart rate, and elevation.</p>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2.5">
+                <button id="strava-oauth-btn" class="px-5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-400 text-slate-950 font-bold text-xs sm:text-sm flex items-center gap-2 transition shadow-lg shadow-orange-500/25">
+                  <i data-lucide="log-in" class="w-4 h-4"></i>
+                  <span>Connect with Strava</span>
+                </button>
+                <button id="strava-sync-now-btn" class="hidden px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs flex items-center gap-1.5 transition">
+                  <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                  <span>Sync Now</span>
+                </button>
+                <button onclick="state.activeView='exercises';renderAll();" class="apex-ai-btn px-3.5 py-2.5 text-xs flex items-center gap-1.5">
+                  <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                  <span>AI Exercises</span>
+                </button>
+                <button id="strava-disconnect-btn" class="hidden apex-sec-btn text-xs" style="color:#ff5d6c;border-color:rgba(255,93,108,0.35)">
+                  Disconnect
+                </button>
+              </div>
+            </div>
+
+            <div id="strava-error-box" class="hidden mt-4 p-3 rounded-xl bg-rose-950/60 border border-rose-500/40 text-xs text-rose-200"></div>
+
+            <!-- Strava App Credentials Form (optional alternative to .env) -->
+            <div id="strava-config-panel" class="hidden mt-5 pt-5 border-t border-slate-800/80 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-xs font-bold uppercase tracking-wider text-orange-300">Strava API App Credentials</h3>
+                  <p class="text-[11px] text-slate-400 mt-0.5">Create an app at <a href="https://www.strava.com/settings/api" target="_blank" rel="noreferrer" class="text-orange-300 underline">strava.com/settings/api</a> with Authorization Callback Domain set to <code class="text-white">localhost</code>.</p>
+                </div>
+                <span id="strava-config-badge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-semibold">Not Configured</span>
+              </div>
+              <form id="strava-config-form" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                <input name="clientId" placeholder="Strava Client ID" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono focus:outline-none focus:border-orange-400" />
+                <input name="clientSecret" type="password" placeholder="Strava Client Secret" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono focus:outline-none focus:border-orange-400" />
+                <div class="flex gap-2">
+                  <input name="redirectUri" placeholder="http://localhost:3000/auth/strava/callback" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono focus:outline-none focus:border-orange-400" />
+                  <button type="submit" class="px-3.5 py-2 rounded-xl bg-orange-500 hover:bg-orange-400 text-slate-950 font-bold whitespace-nowrap">Save</button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Sync Stats Strip -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-5 pt-5 border-t border-slate-800/80">
+              <div class="bg-slate-900/80 rounded-xl p-3.5 border border-slate-800/80">
+                <div class="text-[11px] text-slate-400">Connected Strava Athlete</div>
+                <div id="strava-connected-name" class="text-sm font-bold text-white mt-0.5 truncate">—</div>
+                <div id="strava-last-sync" class="text-[11px] text-slate-500 mt-0.5">Not synced yet</div>
+              </div>
+              <div class="bg-slate-900/80 rounded-xl p-3.5 border border-slate-800/80">
+                <div class="text-[11px] text-slate-400">Synced Activities</div>
+                <div id="strava-synced-count" class="text-lg font-bold text-orange-400 mt-0.5">0</div>
+                <div class="text-[11px] text-slate-500">Auto-deduplicated by Strava ID</div>
+              </div>
+              <div class="bg-slate-900/80 rounded-xl p-3.5 border border-slate-800/80">
+                <div class="text-[11px] text-slate-400">Synced Distance</div>
+                <div id="strava-synced-dist" class="text-lg font-bold text-white mt-0.5">0.0 km</div>
+                <div class="text-[11px] text-slate-500">Scope: read, activity:read_all</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Synced Strava Activities Table -->
+          <div class="apex-chart-card accent-amber">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="text-sm font-semibold text-white">Synced Strava Activities</h3>
+                <p class="text-xs text-slate-400">Activities pulled via Strava OAuth for the active athlete</p>
+              </div>
+              <span id="strava-table-badge" class="text-xs px-2.5 py-1 rounded-full bg-orange-500/15 text-orange-300 font-medium">0 synced</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr class="border-b border-slate-800 text-xs uppercase text-slate-400">
+                    <th class="py-2 pr-4 font-medium">Date</th>
+                    <th class="py-2 pr-4 font-medium">Activity</th>
+                    <th class="py-2 pr-4 font-medium">Sport</th>
+                    <th class="py-2 pr-4 font-medium">Duration</th>
+                    <th class="py-2 pr-4 font-medium">Distance</th>
+                    <th class="py-2 pr-4 font-medium">Avg HR</th>
+                    <th class="py-2 text-right font-medium">Load</th>
+                  </tr>
+                </thead>
+                <tbody id="strava-activities-tbody" class="divide-y divide-slate-800/60"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL: Log Session -->
+  <div id="log-session-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4">
+    <div class="glass-card rounded-2xl w-full max-w-lg p-6 shadow-2xl border border-slate-700">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-bold text-white">Log Training Session</h3>
+        <button data-close-modal="log-session-modal" class="p-1 text-slate-400 hover:text-white rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="log-session-form" class="space-y-3.5 text-sm">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Session Title</label>
+            <input name="title" required placeholder="e.g., Threshold Intervals" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Discipline</label>
+            <select name="discipline" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-emerald-500">
+              <option value="Running">Running</option>
+              <option value="Strength">Strength</option>
+              <option value="Cycling">Cycling</option>
+              <option value="Mobility">Mobility</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="col-span-2 sm:col-span-2">
+            <label class="block text-xs text-slate-400 mb-1">Date</label>
+            <input name="date" type="date" required class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Duration (m)</label>
+            <input name="duration" type="number" min="5" max="480" value="55" required class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Distance (km)</label>
+            <input name="distance" type="number" step="0.1" min="0" value="10.5" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Avg Heart Rate (bpm)</label>
+            <input name="avgHr" type="number" min="60" max="220" value="156" required class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">RPE (1–10)</label>
+            <input name="rpe" type="number" min="1" max="10" value="7" required class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Coach / Telemetry Notes</label>
+          <textarea name="notes" rows="2" placeholder="Pacing splits, cadence feel, recovery notes..." class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-emerald-500"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" data-close-modal="log-session-modal" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs font-medium">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs">Save Session</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Session Detail -->
+  <div id="session-detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4">
+    <div class="glass-card rounded-2xl w-full max-w-md p-6 shadow-2xl border border-slate-700">
+      <div class="flex items-center justify-between mb-3">
+        <h3 id="detail-title" class="text-base font-bold text-white">Session Details</h3>
+        <button data-close-modal="session-detail-modal" class="p-1 text-slate-400 hover:text-white rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="detail-body" class="space-y-3 text-sm text-slate-300"></div>
+      <div class="flex justify-end pt-4">
+        <button data-close-modal="session-detail-modal" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Record Lab Test -->
+  <div id="lab-test-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4">
+    <div class="glass-card rounded-2xl w-full max-w-md p-6 shadow-2xl border border-slate-700">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-bold text-white">Record Lab Assessment</h3>
+        <button data-close-modal="lab-test-modal" class="p-1 text-slate-400 hover:text-white rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="lab-test-form" class="space-y-3 text-sm">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Test Date</label>
+            <input name="date" type="date" required class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">VO2 Max (ml/kg/min)</label>
+            <input name="vo2Max" type="number" step="0.1" min="25" max="95" value="62.5" required class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">CMJ Height (cm)</label>
+            <input name="cmj" type="number" step="0.5" min="15" max="85" value="44.5" required class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Ground Contact (ms)</label>
+            <input name="gct" type="number" min="120" max="350" value="198" required class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">L/R Balance (% Left)</label>
+            <input name="balance" type="number" step="0.1" min="40" max="60" value="50.2" required class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Threshold Pace</label>
+            <input name="ltPace" type="text" value="3:52 /km" required class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" data-close-modal="lab-test-modal" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-medium">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs">Save Test</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Add Planned Workout -->
+  <div id="plan-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4">
+    <div class="glass-card rounded-2xl w-full max-w-md p-6 shadow-2xl border border-slate-700">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-bold text-white">Add Planned Workout</h3>
+        <button data-close-modal="plan-modal" class="p-1 text-slate-400 hover:text-white rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="plan-form" class="space-y-3 text-sm">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Day of Week</label>
+          <select name="day" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+            <option>Mon</option><option>Tue</option><option>Wed</option><option>Thu</option><option>Fri</option><option>Sat</option><option>Sun</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Workout Title</label>
+          <input name="title" required placeholder="e.g., 6x1000m Track Repeats" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Discipline</label>
+            <select name="discipline" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+              <option>Running</option><option>Strength</option><option>Cycling</option><option>Mobility</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Target Load (AU)</label>
+            <input name="targetLoad" type="number" min="20" max="900" value="320" required class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" data-close-modal="plan-modal" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-medium">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs">Add to Plan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Add Athlete -->
+  <div id="athlete-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4">
+    <div class="glass-card rounded-2xl w-full max-w-md p-6 shadow-2xl border border-slate-700">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-bold text-white">Add Athlete Profile</h3>
+        <button data-close-modal="athlete-modal" class="p-1 text-slate-400 hover:text-white rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="athlete-form" class="space-y-3 text-sm">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Full Name</label>
+          <input name="name" required placeholder="e.g., Maya Lin" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Primary Focus</label>
+            <input name="focus" required placeholder="e.g., Half Marathon" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Readiness (0–100)</label>
+            <input name="readiness" type="number" min="20" max="100" value="84" required class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" data-close-modal="athlete-modal" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-medium">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs">Create Athlete</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Strava OAuth Authorization (Preview) -->
+  <div id="strava-oauth-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4">
+    <div class="glass-card rounded-2xl w-full max-w-md p-6 shadow-2xl border border-orange-500/40">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-orange-500 text-slate-950 font-black flex items-center justify-center text-sm">S</div>
+          <div>
+            <h3 class="text-base font-bold text-white">Authorize Apex Lab</h3>
+            <p class="text-[11px] text-slate-400">Strava OAuth 2.0 Permission Request</p>
+          </div>
+        </div>
+        <button data-close-modal="strava-oauth-modal" class="p-1 text-slate-400 hover:text-white rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="bg-slate-900/90 rounded-xl border border-slate-800 p-4 space-y-2.5 text-xs text-slate-300 mb-4">
+        <div class="font-semibold text-white">Apex Performance Lab is requesting access to:</div>
+        <label class="flex items-start gap-2.5">
+          <input type="checkbox" checked disabled class="mt-0.5 accent-orange-500" />
+          <span>View your public Strava profile (<code class="text-orange-300">read</code>)</span>
+        </label>
+        <label class="flex items-start gap-2.5">
+          <input type="checkbox" checked disabled class="mt-0.5 accent-orange-500" />
+          <span>View all your activities, heart rate, and telemetry (<code class="text-orange-300">activity:read_all</code>)</span>
+        </label>
+      </div>
+      <p class="text-[11px] text-slate-400 mb-4">Click Authorize to connect your live Strava account via OAuth 2.0.</p>
+      <div class="flex justify-end gap-2">
+        <button type="button" data-close-modal="strava-oauth-modal" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium">Cancel</button>
+        <button id="strava-oauth-confirm-btn" type="button" class="px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-400 text-slate-950 font-bold text-xs">Authorize & Sync</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: AuraSync Metric Detail -->
+  <div id="aurasync-detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4">
+    <div class="glass-card rounded-2xl w-full max-w-2xl p-6 shadow-2xl border border-slate-700 max-h-[90vh] overflow-y-auto space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 id="as-modal-title" class="text-base font-bold text-white">Metric Analytics</h3>
+          <p id="as-modal-sub" class="text-xs text-slate-400 mt-0.5"></p>
+        </div>
+        <button data-close-modal="aurasync-detail-modal" class="p-1 text-slate-400 hover:text-white rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="as-modal-body" class="space-y-4"></div>
+      <div class="flex justify-end pt-2">
+        <button data-close-modal="aurasync-detail-modal" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: AuraSync Garmin Connection -->
+  <div id="aurasync-settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4">
+    <div class="glass-card rounded-2xl w-full max-w-md p-6 shadow-2xl border border-cyan-500/35 max-h-[92vh] overflow-y-auto space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 class="text-base font-bold text-white">AuraSync Connections</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Add your personal Garmin API details or link Google Health (Fitbit Air)</p>
+        </div>
+        <button data-close-modal="aurasync-settings-modal" class="p-1 text-slate-400 hover:text-white rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div id="as-settings-diag" class="hidden"></div>
+
+      <form id="as-settings-form" class="space-y-3.5 text-xs">
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Garmin Personal API Key</label>
+          <input name="garminApiKey" type="password" placeholder="GCDC_... (leave blank to keep saved)" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono focus:outline-none focus:border-cyan-400" />
+        </div>
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Garmin Access Token (Optional)</label>
+          <input name="garminAccessToken" type="password" placeholder="Paste OAuth token if applicable" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono focus:outline-none focus:border-cyan-400" />
+        </div>
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Garmin API Base URL</label>
+          <input name="garminApiUrl" type="text" placeholder="https://apis.garmin.com" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono focus:outline-none focus:border-cyan-400" />
+        </div>
+
+        <div class="pt-3 border-t border-white/10 space-y-2.5">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-[#00f5b8]">Google Health API v4 (Fitbit Air)</div>
+          <p class="text-[11px] text-slate-400">Google OAuth is already pre-configured on this server. Click below to link your own Fitbit Air wearable data to this account.</p>
+          <div class="flex flex-wrap gap-2">
+            <a href="/api/auth/google" class="px-3.5 py-2 rounded-xl bg-[#00f5b8] text-[#081214] font-extrabold shadow-[0_3px_0_#00a37b] flex items-center gap-1.5">
+              Connect Google Health (Fitbit Air)
+            </a>
+            <button id="as-test-google-btn" type="button" class="apex-sec-btn">Test Google</button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-white/10">
+          <button id="as-test-garmin-btn" type="button" class="apex-sec-btn" style="color:#38d9ff">Test Garmin</button>
+          <div class="flex items-center gap-2">
+            <button type="button" data-close-modal="aurasync-settings-modal" class="apex-sec-btn">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold">Save Garmin</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- GLOBAL AI COACH COPILOT DRAWER -->
+  <aside id="ai-copilot-drawer" class="fixed inset-y-0 right-0 z-50 w-full max-w-md hidden flex-col bg-slate-950/98 backdrop-blur-xl border-l border-violet-500/35 shadow-2xl">
+    <div class="p-4 border-b border-slate-800 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-violet-500/20 border border-violet-500/40 flex items-center justify-center text-violet-300">
+          <i data-lucide="sparkles" class="w-4 h-4"></i>
+        </div>
+        <div>
+          <div class="text-sm font-bold text-white flex items-center gap-2">
+            <span>Apex AI Coach</span>
+            <span id="ai-drawer-provider" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-violet-500/15 text-violet-300 border border-violet-500/30">Local AI Engine</span>
+          </div>
+          <div class="text-[11px] text-slate-400">Powered by your live Garmin, Strava &amp; Exercise data</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-1">
+        <button data-ai-toggle-key="1" class="p-1.5 text-slate-400 hover:text-violet-300 rounded-lg hover:bg-slate-800" title="Configure Gemini or OpenAI Key">
+          <i data-lucide="key" class="w-4 h-4"></i>
+        </button>
+        <button data-ai-close="1" class="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800" title="Close AI Coach">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+
+    <div id="ai-drawer-key-box" class="hidden p-3.5 border-b border-slate-800 bg-slate-900/70 space-y-2">
+      <div class="text-[11px] font-bold uppercase tracking-wider text-violet-300">Upgrade to Gemini AI or OpenAI</div>
+      <form id="ai-drawer-key-form" class="space-y-2 text-xs">
+        <input name="geminiApiKey" type="password" placeholder="Gemini API Key (AIza...)" class="w-full px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-white font-mono" />
+        <input name="openaiApiKey" type="password" placeholder="OpenAI API Key (sk-...)" class="w-full px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-white font-mono" />
+        <button type="submit" class="w-full py-1.5 rounded-lg bg-violet-500 hover:bg-violet-400 text-white font-bold">Save AI Key</button>
+      </form>
+    </div>
+
+    <div id="ai-chat-messages" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
+
+    <div class="p-3.5 border-t border-slate-800 space-y-2.5 bg-slate-950">
+      <div class="flex flex-wrap gap-1.5">
+        <button data-ai-prompt="How is my recovery today?" class="text-[10px] font-semibold px-2.5 py-1 rounded-full bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300">Recovery today?</button>
+        <button data-ai-prompt="What workout should I do tomorrow?" class="text-[10px] font-semibold px-2.5 py-1 rounded-full bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300">Tomorrow’s workout</button>
+        <button data-ai-prompt="Analyze my VO2 Max and ACWR load" class="text-[10px] font-semibold px-2.5 py-1 rounded-full bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300">VO2 Max &amp; ACWR</button>
+        <button data-ai-prompt="Which muscle group is undertrained?" class="text-[10px] font-semibold px-2.5 py-1 rounded-full bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300">Muscle balance</button>
+      </div>
+      <form id="ai-chat-form" class="flex gap-2">
+        <input id="ai-chat-input" type="text" placeholder="Ask about recovery, runs, lifts, or training..." class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-violet-400" />
+        <button type="submit" class="px-3.5 py-2 rounded-xl bg-violet-500 hover:bg-violet-400 text-white text-xs font-bold flex items-center gap-1">
+          <i data-lucide="send" class="w-3.5 h-3.5"></i>
+        </button>
+      </form>
+    </div>
+  </aside>
+
+  <script src="/aurasync.js"></script>
+  <script src="/biomechanics.js"></script>
+  <script src="/exercises.js"></script>
+  <script src="/nutrition.js"></script>
+  <script src="/striv-widgets.js"></script>
+  <script src="/ai-copilot.js"></script>
+  <script>
+    let STORAGE_KEY = 'apex_perf_lab_real_v4';
+
+    function offsetDate(daysAgo) {
+      const d = new Date();
+      d.setDate(d.getDate() - daysAgo);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function createInitialData() {
+      return {
+        activeAthleteId: 'ath-primary',
+        activeView: 'overview',
+        rangeDays: 30,
+        stravaMeta: { connected: false, athleteName: '', lastSync: null },
+        athletes: [
+          {
+            id: 'ath-primary',
+            name: 'My Profile',
+            focus: 'Live Garmin / Strava / Fitbit',
+            readiness: null,
+            restingHr: null,
+            hrv: null,
+            sessions: [],
+            labTests: [],
+            plan: []
+          }
+        ]
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return createInitialData();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    let state = loadState();
+    let charts = { loadTrend: null, zones: null, radar: null };
+    let latestAuraSyncData = null;
+    window.getApexLiveBurnCalories = () => {
+      if (!latestAuraSyncData) return null;
+      return (latestAuraSyncData.fitbit && latestAuraSyncData.fitbit.activity && latestAuraSyncData.fitbit.activity.caloriesBurned)
+        || (latestAuraSyncData.strain && latestAuraSyncData.strain.totalCalories)
+        || null;
+    };
+
+    function getActiveAthlete() {
+      return state.athletes.find(a => a.id === state.activeAthleteId) || state.athletes[0];
+    }
+
+    function getFilteredSessions(athlete, days) {
+      const cutoff = new Date();
+      cutoff.setDate(cutoff.getDate() - days);
+      const cutoffStr = cutoff.toISOString().slice(0, 10);
+      return athlete.sessions
+        .filter(s => s.date >= cutoffStr)
+        .sort((a, b) => b.date.localeCompare(a.date));
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = type === 'error'
+        ? 'bg-rose-950/95 border-rose-500/50 text-rose-200'
+        : 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200';
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl border text-xs font-medium shadow-xl transition-all duration-200 ${colors}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 220);
+      }, 2800);
+    }
+
+    function disciplineBadge(d) {
+      const map = {
+        Running: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+        Strength: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+        Cycling: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
+        Mobility: 'bg-violet-500/15 text-violet-300 border-violet-500/30'
+      };
+      return `<span class="px-2 py-0.5 rounded-full text-[11px] font-medium border ${map[d] || 'bg-slate-800 text-slate-300 border-slate-700'}">${d}</span>`;
+    }
+
+    function computeAcwr(athlete) {
+      const acute = getFilteredSessions(athlete, 7).reduce((sum, s) => sum + s.load, 0);
+      const chronicTotal = getFilteredSessions(athlete, 28).reduce((sum, s) => sum + s.load, 0);
+      const chronicWeekly = chronicTotal / 4;
+      if (chronicWeekly <= 0) return { ratio: 1.0, label: 'Baseline', color: 'text-slate-300 bg-slate-800' };
+      const ratio = acute / chronicWeekly;
+      if (ratio >= 0.8 && ratio <= 1.3) return { ratio, label: 'Optimal', color: 'text-emerald-300 bg-emerald-500/15' };
+      if (ratio > 1.3) return { ratio, label: 'High Load', color: 'text-rose-300 bg-rose-500/15' };
+      return { ratio, label: 'Underload', color: 'text-amber-300 bg-amber-500/15' };
+    }
+
+    function renderAthleteSelect() {
+      const select = document.getElementById('athlete-select');
+      select.innerHTML = state.athletes.map(a =>
+        `<option value="${a.id}" ${a.id === state.activeAthleteId ? 'selected' : ''}>${a.name} — ${a.focus}</option>`
+      ).join('');
+    }
+
+    function sourceBadge(s) {
+      const srcs = Array.isArray(s.sources) && s.sources.length ? s.sources : (s.source ? String(s.source).split('+') : []);
+      const hasG = srcs.includes('Garmin') || Boolean(s.garminId);
+      const hasS = srcs.includes('Strava') || Boolean(s.stravaId);
+      const pills = [];
+      if (hasG) {
+        pills.push('<span class="px-1.5 py-0.5 rounded-full bg-blue-500/15 text-blue-300 border border-blue-500/35 text-[10px] font-semibold leading-none whitespace-nowrap">Garmin</span>');
+      }
+      if (hasS) {
+        pills.push('<span class="px-1.5 py-0.5 rounded-full bg-orange-500/15 text-orange-300 border border-orange-500/35 text-[10px] font-semibold leading-none whitespace-nowrap">Strava</span>');
+      }
+      return pills.length ? ` <span class="inline-flex items-center gap-1 ml-1.5 align-middle">${pills.join('')}</span>` : '';
+    }
+
+    function renderOverview() {
+      const athlete = getActiveAthlete();
+      const sessions = getFilteredSessions(athlete, state.rangeDays);
+      const totalLoad = sessions.reduce((acc, s) => acc + (Number(s.load) || 0), 0);
+      const totalDist = sessions.reduce((acc, s) => acc + (Number(s.distance) || 0), 0);
+      const latestLab = athlete.labTests[0] || null;
+      const acwr = computeAcwr(athlete);
+
+      if (window.StrivWidgets) {
+        window.StrivWidgets.renderOverviewTrio(athlete, latestAuraSyncData);
+      }
+
+      const liveRec = (latestAuraSyncData && latestAuraSyncData.recovery) || null;
+      const liveBio = (latestAuraSyncData && latestAuraSyncData.biomechanics) || null;
+      const kpiScore = (liveRec && liveRec.score != null) ? liveRec.score : athlete.readiness;
+      const kpiHrv = (liveRec && liveRec.hrvRmssd != null) ? liveRec.hrvRmssd : athlete.hrv;
+      const kpiRhr = (liveRec && liveRec.restingHeartRate != null) ? liveRec.restingHeartRate : athlete.restingHr;
+      const kpiVo2 = (liveBio && liveBio.vo2 && liveBio.vo2.consensus != null) ? liveBio.vo2.consensus : (latestLab && latestLab.vo2Max ? latestLab.vo2Max : null);
+      const loadPct = Math.min(100, Math.round((totalLoad / Math.max(1200, state.rangeDays * 70)) * 100));
+      const vo2Pct = kpiVo2 ? Math.min(100, Math.max(15, Math.round(((kpiVo2 - 30) / 40) * 100))) : 0;
+      const acwrPct = Math.min(100, Math.round((acwr.ratio / 2.0) * 100));
+      const acwrTone = acwr.ratio > 1.5 ? 'coral' : acwr.ratio < 0.8 ? 'amber' : 'mint';
+
+      document.getElementById('kpi-grid').innerHTML = `
+        <div class="apex-kpi-card tone-${kpiScore >= 67 ? 'mint' : kpiScore >= 40 ? 'amber' : 'coral'}">
+          <div class="apex-kpi-top">
+            <span class="apex-kpi-label">Readiness Score</span>
+            <span class="apex-kpi-icon"><i data-lucide="zap" class="w-4 h-4"></i></span>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span class="apex-kpi-val">${kpiScore !== null && kpiScore !== undefined ? kpiScore : '—'}</span>
+            <span class="apex-kpi-unit">/ 100</span>
+          </div>
+          <div class="apex-kpi-gauge"><i style="width:${kpiScore != null ? Math.min(100, Math.max(0, kpiScore)) : 0}%"></i></div>
+          <div class="apex-kpi-sub">HRV ${kpiHrv ?? '—'} ms · RHR ${kpiRhr ?? '—'} bpm</div>
+        </div>
+
+        <div class="apex-kpi-card tone-amber">
+          <div class="apex-kpi-top">
+            <span class="apex-kpi-label">Total Load (${state.rangeDays}D)</span>
+            <span class="apex-kpi-icon"><i data-lucide="flame" class="w-4 h-4"></i></span>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span class="apex-kpi-val">${totalLoad.toLocaleString()}</span>
+            <span class="apex-kpi-unit">AU</span>
+          </div>
+          <div class="apex-kpi-gauge"><i style="width:${loadPct}%"></i></div>
+          <div class="apex-kpi-sub">${sessions.length} sessions · ${totalDist.toFixed(1)} km logged</div>
+        </div>
+
+        <div class="apex-kpi-card tone-cyan">
+          <div class="apex-kpi-top">
+            <span class="apex-kpi-label">VO2 Max Estimate</span>
+            <span class="apex-kpi-icon"><i data-lucide="wind" class="w-4 h-4"></i></span>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span class="apex-kpi-val">${kpiVo2 ?? '—'}</span>
+            <span class="apex-kpi-unit">ml/kg/min</span>
+          </div>
+          <div class="apex-kpi-gauge"><i style="width:${vo2Pct}%"></i></div>
+          <div class="apex-kpi-sub">${liveBio && liveBio.vo2 && liveBio.vo2.consensus != null ? 'Dual Garmin + Fitbit Air' : (latestLab && latestLab.ltPace ? `Threshold: ${latestLab.ltPace}` : 'Live Garmin MaxMet')}</div>
+        </div>
+
+        <div class="apex-kpi-card tone-${acwrTone}">
+          <div class="apex-kpi-top">
+            <span class="apex-kpi-label">Workload Ratio</span>
+            <span class="apex-kpi-pill">${acwr.label}</span>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span class="apex-kpi-val">${acwr.ratio.toFixed(2)}</span>
+            <span class="apex-kpi-unit">target 0.8–1.3</span>
+          </div>
+          <div class="apex-kpi-gauge"><i style="width:${acwrPct}%"></i></div>
+          <div class="apex-kpi-sub">7-day acute vs 28-day chronic</div>
+        </div>
+      `;
+      if (window.lucide) lucide.createIcons();
+
+      document.getElementById('trend-summary-badge').textContent = `${sessions.length} sessions in ${state.rangeDays}d`;
+
+      // Recent sessions table (top 5)
+      const tbody = document.getElementById('recent-sessions-tbody');
+      if (sessions.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400 text-xs">No sessions in this date range. Click "Log Session" to add one.</td></tr>`;
+      } else {
+        tbody.innerHTML = sessions.slice(0, 5).map(s => `
+          <tr data-inspect-id="${s.id}" class="hover:bg-slate-800/40 cursor-pointer transition">
+            <td class="py-3 pr-4 text-slate-400 whitespace-nowrap text-xs">${s.date}</td>
+            <td class="py-3 pr-4 font-medium text-slate-100">${s.title}${sourceBadge(s)}</td>
+            <td class="py-3 pr-4">${disciplineBadge(s.discipline)}</td>
+            <td class="py-3 pr-4 text-slate-300">${s.duration} min</td>
+            <td class="py-3 pr-4 text-slate-300">${s.avgHr} bpm</td>
+            <td class="py-3 pr-4 font-semibold text-emerald-400">${s.load}</td>
+            <td class="py-3 text-right text-slate-300">${s.rpe}/10</td>
+          </tr>
+        `).join('');
+      }
+
+      renderOverviewCharts(athlete, sessions);
+    }
+
+    function renderOverviewCharts(athlete, sessions) {
+      // Build chronological series
+      const chrono = [...sessions].sort((a, b) => a.date.localeCompare(b.date));
+      const labels = chrono.map(s => s.date.slice(5));
+      const loads = chrono.map(s => Number(s.load) || 0);
+      const dailyByDate = new Map(((latestAuraSyncData && latestAuraSyncData.historicalWeekly) || []).map(d => [d.date, d]));
+      const readinessSeries = chrono.map(s => {
+        const entry = dailyByDate.get(s.date);
+        return entry && typeof entry.recovery === 'number' ? entry.recovery : null;
+      });
+
+      const ctx1 = document.getElementById('loadTrendChart').getContext('2d');
+      if (charts.loadTrend) charts.loadTrend.destroy();
+      charts.loadTrend = new Chart(ctx1, {
+        type: 'bar',
+        data: {
+          labels: labels.length ? labels : ['No Data'],
+          datasets: [
+            {
+              type: 'bar',
+              label: 'Session Load (AU)',
+              data: loads.length ? loads : [0],
+              backgroundColor: 'rgba(16, 185, 129, 0.55)',
+              borderColor: '#10b981',
+              borderWidth: 1,
+              borderRadius: 6,
+              yAxisID: 'y'
+            },
+            {
+              type: 'line',
+              label: 'Readiness Score',
+              data: readinessSeries.length ? readinessSeries : [],
+              borderColor: '#38bdf8',
+              backgroundColor: 'rgba(56, 189, 248, 0.15)',
+              tension: 0.35,
+              pointRadius: 3,
+              spanGaps: true,
+              yAxisID: 'y1'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { labels: { color: '#cbd5e1', font: { size: 11 } } }
+          },
+          scales: {
+            x: { ticks: { color: '#94a3b8', font: { size: 11 } }, grid: { color: 'rgba(51,65,85,0.25)' } },
+            y: { position: 'left', ticks: { color: '#94a3b8', font: { size: 11 } }, grid: { color: 'rgba(51,65,85,0.25)' } },
+            y1: { position: 'right', min: 40, max: 100, ticks: { color: '#38bdf8', font: { size: 11 } }, grid: { drawOnChartArea: false } }
+          }
+        }
+      });
+
+      // Zone distribution estimated from Avg HR & Duration
+      const zones = [0, 0, 0, 0, 0];
+      sessions.forEach(s => {
+        if (s.avgHr < 120) zones[0] += s.duration;
+        else if (s.avgHr < 145) zones[1] += s.duration;
+        else if (s.avgHr < 160) zones[2] += s.duration;
+        else if (s.avgHr < 170) zones[3] += s.duration;
+        else zones[4] += s.duration;
+      });
+
+      const ctx2 = document.getElementById('zoneChart').getContext('2d');
+      if (charts.zones) charts.zones.destroy();
+      charts.zones = new Chart(ctx2, {
+        type: 'doughnut',
+        data: {
+          labels: ['Z1 Recovery', 'Z2 Aerobic', 'Z3 Tempo', 'Z4 Threshold', 'Z5 VO2 Max'],
+          datasets: [{
+            data: zones.some(v => v > 0) ? zones : [1, 0, 0, 0, 0],
+            backgroundColor: ['#4a5568', '#38d9ff', '#00f5b8', '#ffb830', '#ff5d6c'],
+            borderColor: '#10151f',
+            borderWidth: 3,
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '68%',
+          plugins: {
+            legend: { position: 'bottom', labels: { color: '#cbd5e1', boxWidth: 10, padding: 12, font: { size: 11 } } }
+          }
+        }
+      });
+    }
+
+    function renderSessionsView() {
+      const athlete = getActiveAthlete();
+      const q = document.getElementById('session-search').value.trim().toLowerCase();
+      const disc = document.getElementById('discipline-filter').value;
+      const sort = document.getElementById('sort-sessions').value;
+
+      let list = [...athlete.sessions];
+      if (disc !== 'All') list = list.filter(s => s.discipline === disc);
+      if (q) list = list.filter(s => s.title.toLowerCase().includes(q) || (s.notes || '').toLowerCase().includes(q));
+
+      if (sort === 'date-desc') list.sort((a, b) => b.date.localeCompare(a.date));
+      else if (sort === 'load-desc') list.sort((a, b) => b.load - a.load);
+      else if (sort === 'duration-desc') list.sort((a, b) => b.duration - a.duration);
+      else if (sort === 'hr-desc') list.sort((a, b) => b.avgHr - a.avgHr);
+
+      document.getElementById('session-count-label').textContent = `Showing ${list.length} of ${athlete.sessions.length} sessions`;
+      const tbody = document.getElementById('full-sessions-tbody');
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="py-8 text-center text-slate-400 text-xs">No matching sessions found.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(s => `
+        <tr class="hover:bg-slate-800/40 transition">
+          <td class="py-3 pr-4 text-slate-400 text-xs whitespace-nowrap">${s.date}</td>
+          <td class="py-3 pr-4 font-medium text-white cursor-pointer hover:text-emerald-300" data-inspect-id="${s.id}">${s.title}${sourceBadge(s)}</td>
+          <td class="py-3 pr-4">${disciplineBadge(s.discipline)}</td>
+          <td class="py-3 pr-4 text-slate-300">${s.duration} min</td>
+          <td class="py-3 pr-4 text-slate-300">${s.distance ? s.distance + ' km' : '—'}</td>
+          <td class="py-3 pr-4 text-slate-300">${s.avgHr} bpm</td>
+          <td class="py-3 pr-4 font-semibold text-emerald-400">${s.load}</td>
+          <td class="py-3 pr-4 text-slate-300">${s.rpe}/10</td>
+          <td class="py-3 text-right whitespace-nowrap">
+            <button data-inspect-id="${s.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-sky-300 hover:bg-slate-800" title="Inspect">
+              <i data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+            <button data-delete-session="${s.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800" title="Delete">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderBiomechanicsView() {
+      const athlete = getActiveAthlete();
+      const latest = athlete.labTests[0] || {};
+      const bio = latestAuraSyncData && latestAuraSyncData.biomechanics;
+      const gctLive = bio && bio.metrics && bio.metrics.gct ? bio.metrics.gct.avg : null;
+      const vo2Live = bio && bio.vo2 ? bio.vo2.consensus : null;
+      const hasVo2 = typeof latest.vo2Max === 'number' || vo2Live !== null;
+      const vo2Val = vo2Live !== null ? vo2Live : latest.vo2Max;
+      const hasCmj = typeof latest.cmj === 'number';
+      const hasGct = typeof latest.gct === 'number' || gctLive !== null;
+      const gctVal = gctLive !== null ? gctLive : latest.gct;
+      const hasBal = typeof latest.balance === 'number';
+
+      if (window.BiomechanicsModule) {
+        window.BiomechanicsModule.render(latestAuraSyncData);
+      }
+
+      const metrics = [
+        { tone: 'mint',  label: 'VO2 Max (Consensus)', value: hasVo2 ? `${vo2Val}` : '—', unit: hasVo2 ? 'ml/kg/min' : '', pct: hasVo2 ? Math.min(100, Math.round((vo2Val / 65) * 100)) : 0, note: vo2Live !== null ? `Garmin ${bio.vo2.garmin ?? '—'} · Fitbit Air ${bio.vo2.fitbit ?? '—'}` : (hasVo2 ? `Latest (${latest.date || ''})` : 'Synced from AuraSync') },
+        { tone: 'amber', label: 'Ground Contact Time', value: hasGct ? `${gctVal}` : '—', unit: hasGct ? 'ms' : '', pct: hasGct && bio?.metrics?.gct?.pct ? bio.metrics.gct.pct : (hasGct ? Math.max(20, Math.min(100, Math.round(((300 - gctVal) / 100) * 100))) : 0), note: gctLive !== null ? `Garmin Forerunner 265 avg (${bio.metrics.gct.zone})` : 'Record lab test to populate' },
+        { tone: 'cyan',  label: 'Countermovement Jump', value: hasCmj ? `${latest.cmj}` : '—', unit: hasCmj ? 'cm' : '', pct: hasCmj ? Math.min(100, Math.round((latest.cmj / 60) * 100)) : 0, note: hasCmj ? 'Lower-limb explosive power' : 'Record lab test to populate' },
+        { tone: 'iris',  label: 'L/R Symmetry Balance', value: hasBal ? `${latest.balance}% L` : '—', unit: hasBal ? `/ ${(100 - latest.balance).toFixed(1)}% R` : '', pct: hasBal ? Math.max(30, 100 - Math.round(Math.abs(50 - latest.balance) * 12)) : 0, note: hasBal ? 'Optimal window: 49–51%' : 'Record lab test to populate' }
+      ];
+
+      document.getElementById('lab-metrics-grid').innerHTML = metrics.map(m => `
+        <div class="apex-kpi-card tone-${m.tone}">
+          <div class="apex-kpi-top">
+            <span class="apex-kpi-label">${m.label}</span>
+            <span class="apex-kpi-pill">${m.pct ? m.pct + '%' : '—'}</span>
+          </div>
+          <div class="flex items-baseline gap-1.5">
+            <span class="apex-kpi-val" style="font-size:28px">${m.value}</span>
+            ${m.unit ? `<span class="apex-kpi-unit">${m.unit}</span>` : ''}
+          </div>
+          <div class="apex-kpi-gauge"><i style="width:${m.pct}%"></i></div>
+          <div class="apex-kpi-sub">${m.note}</div>
+        </div>
+      `).join('');
+
+      const tbody = document.getElementById('lab-history-tbody');
+      tbody.innerHTML = athlete.labTests.length ? athlete.labTests.map(t => `
+        <tr class="hover:bg-slate-800/40">
+          <td class="py-2.5 pr-4 text-slate-400 text-xs">${t.date}</td>
+          <td class="py-2.5 pr-4 font-semibold text-emerald-400">${t.vo2Max ?? '—'}</td>
+          <td class="py-2.5 pr-4 text-slate-200">${t.cmj != null ? t.cmj + ' cm' : '—'}</td>
+          <td class="py-2.5 pr-4 text-slate-200">${t.gct != null ? t.gct + ' ms' : '—'}</td>
+          <td class="py-2.5 pr-4 text-slate-200">${t.balance != null ? t.balance + '% L' : '—'}</td>
+          <td class="py-2.5 text-sky-300 font-medium">${t.ltPace || '—'}</td>
+        </tr>
+      `).join('') : `<tr><td colspan="6" class="py-6 text-center text-slate-400 text-xs">No manual lab assessments recorded yet. Live Garmin Running Dynamics &amp; Fitbit Air telemetry populate automatically above.</td></tr>`;
+
+      const ctx = document.getElementById('radarChart').getContext('2d');
+      if (charts.radar) charts.radar.destroy();
+      const rs = bio && bio.radarScores;
+      charts.radar = new Chart(ctx, {
+        type: 'radar',
+        data: {
+          labels: ['VO2 Consensus', 'GCT Stiffness', 'Vertical Eff.', 'Cadence Form', 'Aerobic Power', 'Dual Readiness'],
+          datasets: [
+            {
+              label: athlete.name + (rs ? ' (Live AuraSync)' : ''),
+              data: rs ? [
+                rs.vo2Consensus,
+                rs.gctStiffness,
+                rs.verticalEfficiency,
+                rs.cadenceForm,
+                rs.aerobicPower,
+                rs.dualReadiness
+              ] : [
+                hasVo2 ? Math.min(100, Math.round((vo2Val / 65) * 100)) : 0,
+                hasGct ? Math.max(20, Math.min(100, Math.round(((300 - gctVal) / 100) * 100))) : 0,
+                0,
+                0,
+                0,
+                athlete.readiness || 0
+              ],
+              backgroundColor: 'rgba(16, 185, 129, 0.25)',
+              borderColor: '#10b981',
+              pointBackgroundColor: '#34d399'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 11 } } } },
+          scales: {
+            r: {
+              min: 0,
+              max: 100,
+              ticks: { display: false },
+              grid: { color: 'rgba(71, 85, 105, 0.35)' },
+              angleLines: { color: 'rgba(71, 85, 105, 0.35)' },
+              pointLabels: { color: '#cbd5e1', font: { size: 11 } }
+            }
+          }
+        }
+      });
+    }
+
+    function renderPlannerView() {
+      const athlete = getActiveAthlete();
+      const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+      const totalLoad = athlete.plan.reduce((sum, p) => sum + Number(p.targetLoad || 0), 0);
+      document.getElementById('planned-load-total').textContent = `${totalLoad.toLocaleString()} AU`;
+
+      const todayShort = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date().getDay()];
+      document.getElementById('weekly-planner-grid').innerHTML = days.map(day => {
+        const items = athlete.plan.filter(p => p.day === day);
+        const dayLoad = items.reduce((s, i) => s + i.targetLoad, 0);
+        const isToday = day === todayShort;
+        return `
+          <div class="apex-day-card ${isToday ? 'is-today' : ''} ${items.length ? 'has-items' : ''}">
+            <div class="flex items-center justify-between gap-1.5 border-b border-white/10 pb-2">
+              <span class="text-[11px] font-extrabold uppercase tracking-wider whitespace-nowrap ${isToday ? 'text-[#00f5b8]' : 'text-slate-200'}">${day}${isToday ? ' · Now' : ''}</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap shrink-0 ${dayLoad > 0 ? 'bg-[#38d9ff]/20 text-[#38d9ff]' : 'bg-white/5 text-slate-400'}">${dayLoad} AU</span>
+            </div>
+            <div class="space-y-2 flex-1">
+              ${items.length ? items.map(item => `
+                <button data-toggle-plan="${item.id}" class="w-full text-left p-2.5 rounded-xl border transition ${item.completed ? 'bg-emerald-500/15 border-emerald-500/40' : 'bg-slate-900/90 border-slate-700/70 hover:border-slate-500'}">
+                  <div class="flex items-center justify-between gap-1 mb-1">
+                    <span class="text-[10px] font-semibold uppercase tracking-wide ${item.completed ? 'text-emerald-300' : 'text-slate-400'}">${item.discipline}</span>
+                    <i data-lucide="${item.completed ? 'check-circle-2' : 'circle'}" class="w-3.5 h-3.5 ${item.completed ? 'text-emerald-400' : 'text-slate-500'}"></i>
+                  </div>
+                  <div class="text-xs font-semibold text-white leading-snug ${item.completed ? 'line-through opacity-80' : ''}">${item.title}</div>
+                  <div class="text-[11px] text-slate-400 mt-1">${item.targetLoad} AU</div>
+                </button>
+              `).join('') : `<div class="text-[11px] text-slate-500 italic py-4 text-center">Rest Day</div>`}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAthletesView() {
+      if (window.StrivWidgets) {
+        window.StrivWidgets.renderBibBanner(getActiveAthlete(), latestAuraSyncData, state.stravaMeta);
+      }
+      document.getElementById('athletes-grid').innerHTML = state.athletes.map(a => {
+        const isCurrent = a.id === state.activeAthleteId;
+        const latestLab = a.labTests[0] || { vo2Max: '—', ltPace: '—' };
+        const liveRecA = isCurrent && latestAuraSyncData && latestAuraSyncData.recovery ? latestAuraSyncData.recovery : null;
+        const liveBioA = isCurrent && latestAuraSyncData && latestAuraSyncData.biomechanics ? latestAuraSyncData.biomechanics : null;
+        const dispRead = liveRecA && liveRecA.score != null ? liveRecA.score : a.readiness;
+        const dispVo2 = liveBioA && liveBioA.vo2 && liveBioA.vo2.consensus != null ? liveBioA.vo2.consensus : latestLab.vo2Max;
+        return `
+          <div class="apex-kpi-card tone-${isCurrent ? 'mint' : 'iris'} flex flex-col justify-between gap-4">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <div class="apex-kpi-icon" style="width:42px;height:42px;border-radius:14px;font-weight:900;font-size:14px;font-family:'Space Grotesk',sans-serif">
+                  ${a.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()}
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="apex-kpi-pill">AI: ${dispRead == null ? 'Awaiting' : dispRead >= 67 ? 'Push' : dispRead >= 34 ? 'Maintain' : 'Recover'}</span>
+                  ${isCurrent ? '<span class="px-2.5 py-1 rounded-full bg-white/10 text-white text-[10.5px] font-bold">Active</span>' : ''}
+                </div>
+              </div>
+              <div>
+                <h3 class="text-lg font-extrabold text-white leading-tight">${a.name}</h3>
+                <p class="text-xs text-slate-400 mt-0.5">${a.focus}</p>
+              </div>
+              <div class="grid grid-cols-3 gap-2 text-center bg-[#080c12]/80 border border-white/5 rounded-2xl p-3">
+                <div>
+                  <div class="text-[10px] font-bold uppercase text-slate-400">Readiness</div>
+                  <div class="text-base font-extrabold text-[#00f5b8] mt-0.5">${dispRead ?? '—'}</div>
+                </div>
+                <div>
+                  <div class="text-[10px] font-bold uppercase text-slate-400">VO2 Max</div>
+                  <div class="text-base font-extrabold text-[#38d9ff] mt-0.5">${dispVo2 ?? '—'}</div>
+                </div>
+                <div>
+                  <div class="text-[10px] font-bold uppercase text-slate-400">Sessions</div>
+                  <div class="text-base font-extrabold text-white mt-0.5">${a.sessions.length}</div>
+                </div>
+              </div>
+            </div>
+            <button data-select-athlete="${a.id}" class="w-full py-2.5 rounded-xl text-xs font-extrabold transition ${isCurrent ? 'bg-white/10 text-white border border-white/15' : 'bg-[#00f5b8] text-[#081214] shadow-[0_3px_0_#00a37b]'}">
+              ${isCurrent ? 'Currently Viewing' : 'Load Telemetry'}
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    const VIEW_META = {
+      overview: ['Performance Overview', 'Telemetry, workload balance, and readiness trends'],
+      aurasync: ['AuraSync Health', 'Whoop-style Recovery, Strain, Sleep Architecture & Fitbit Air Wearable'],
+      sessions: ['Workout Log', 'Search, filter, deduplicate Garmin & Strava, and inspect sessions'],
+      exercises: ['AI Exercises', 'Extracted exercise names, trends & logs from Strava workout descriptions'],
+      nutrition: ['Nutrition & Indian Foods', 'AI free-text meal parser, Indian food database & daily macro tracker'],
+      biomechanics: ['Biomechanics & Lab Tests', 'Metabolic, force-plate, and gait diagnostics'],
+      planner: ['Training Plan', 'Weekly microcycle scheduling and completion tracking'],
+      athletes: ['Athletes Roster', 'Switch profiles or onboard new athletes'],
+      strava: ['Strava Sync', 'One-click Strava OAuth authorization and automatic activity sync']
+    };
+
+    function mapStravaDiscipline(sportType) {
+      const s = String(sportType || '').toLowerCase();
+      if (s.includes('run') || s.includes('trail') || s.includes('walk') || s.includes('hike')) return 'Running';
+      if (s.includes('ride') || s.includes('cycl') || s.includes('bike') || s.includes('velomobile')) return 'Cycling';
+      if (s.includes('weight') || s.includes('strength') || s.includes('crossfit') || s.includes('hiit') || s.includes('workout')) return 'Strength';
+      if (s.includes('yoga') || s.includes('stretch') || s.includes('pilates') || s.includes('mobility')) return 'Mobility';
+      return 'Strength';
+    }
+
+    function normalizeStravaActivity(act) {
+      const durationMin = Math.max(1, Math.round((Number(act.moving_time || act.elapsed_time || 1800)) / 60));
+      const distKm = Number(((Number(act.distance || 0)) / 1000).toFixed(2));
+      const avgHr = Math.round(Number(act.average_heartrate || 148));
+      const suffer = Number(act.suffer_score || 0);
+      const rpe = suffer > 0
+        ? Math.min(10, Math.max(3, Math.round(suffer / 18) + 3))
+        : (avgHr >= 170 ? 9 : avgHr >= 160 ? 8 : avgHr >= 148 ? 6 : avgHr >= 132 ? 5 : 4);
+      const load = suffer > 0 ? Math.round(suffer * 4.5) : Math.round(durationMin * rpe);
+      const elev = Math.round(Number(act.total_elevation_gain || 0));
+      const dateStr = String(act.start_date_local || act.start_date || offsetDate(0)).slice(0, 10);
+      const sport = act.sport_type || act.type || 'Run';
+      const noteParts = [`Synced via Strava OAuth (${sport})`];
+      if (elev > 0) noteParts.push(`Elevation gain: ${elev}m`);
+      if (act.average_speed && distKm > 0) {
+        const paceSec = Math.round(1000 / Number(act.average_speed));
+        const pm = Math.floor(paceSec / 60);
+        const ps = String(paceSec % 60).padStart(2, '0');
+        noteParts.push(`Avg speed: ${(Number(act.average_speed) * 3.6).toFixed(1)} km/h (~${pm}:${ps}/km)`);
+      }
+      return {
+        id: 'strava-' + (act.id || (Date.now() + '-' + Math.random().toString(36).slice(2, 6))),
+        stravaId: String(act.id || ''),
+        source: 'Strava',
+        sources: ['Strava'],
+        date: dateStr,
+        startTimeIso: act.start_date_local || act.start_date || null,
+        title: act.name || 'Strava Activity',
+        discipline: mapStravaDiscipline(sport),
+        duration: durationMin,
+        distance: distKm,
+        avgHr,
+        rpe,
+        load,
+        elevationGain: elev || null,
+        description: act.description || '',
+        notes: noteParts.join(' · ')
+      };
+    }
+
+    async function runCrossSourceDedup(athlete, silent = true) {
+      try {
+        const res = await fetch('/api/workouts/dedup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sessions: athlete.sessions }),
+        });
+        const json = await res.json();
+        if (json && json.success && Array.isArray(json.sessions)) {
+          athlete.sessions = json.sessions;
+          if (!silent) {
+            showToast(json.mergedCount > 0 ? `Deduplicated ${json.mergedCount} duplicate Garmin/Strava workout(s)` : 'All workouts are already deduplicated');
+          }
+          return json.mergedCount || 0;
+        }
+      } catch (_) {}
+      return 0;
+    }
+
+    async function mergeStravaActivities(activities, athleteNameOverride) {
+      const athlete = getActiveAthlete();
+      const existingIds = new Set(athlete.sessions.map(s => s.stravaId).filter(Boolean));
+      let added = 0;
+      let skipped = 0;
+      activities.forEach(raw => {
+        const mapped = normalizeStravaActivity(raw);
+        if (mapped.stravaId && existingIds.has(mapped.stravaId)) {
+          // Update description if newly fetched
+          const existing = athlete.sessions.find(s => s.stravaId === mapped.stravaId);
+          if (existing && mapped.description && !existing.description) existing.description = mapped.description;
+          skipped++;
+          return;
+        }
+        if (mapped.stravaId) existingIds.add(mapped.stravaId);
+        athlete.sessions.unshift(mapped);
+        added++;
+      });
+
+      const merged = await runCrossSourceDedup(athlete, true);
+      athlete.sessions.sort((a, b) => b.date.localeCompare(a.date));
+      if (!state.stravaMeta) state.stravaMeta = { connected: false, athleteName: '', lastSync: null };
+      state.stravaMeta.connected = true;
+      state.stravaMeta.athleteName = athleteNameOverride || athlete.name;
+      state.stravaMeta.lastSync = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      return { added, skipped, merged };
+    }
+
+    function renderStravaView() {
+      const athlete = getActiveAthlete();
+      const meta = state.stravaMeta || { connected: false, athleteName: '', lastSync: null };
+      const synced = athlete.sessions.filter(s => s.stravaId || (s.sources || []).includes('Strava') || String(s.source || '').includes('Strava'));
+      const totalDist = synced.reduce((acc, s) => acc + (Number(s.distance) || 0), 0);
+
+      const pill = document.getElementById('strava-status-pill');
+      const sub = document.getElementById('strava-status-sub');
+      const oauthBtn = document.getElementById('strava-oauth-btn');
+      const syncBtn = document.getElementById('strava-sync-now-btn');
+      const discBtn = document.getElementById('strava-disconnect-btn');
+
+      if (meta.connected) {
+        pill.textContent = 'Connected via OAuth';
+        pill.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300';
+        sub.textContent = `Authorized as ${meta.athleteName || athlete.name} · Last synced at ${meta.lastSync || 'just now'}`;
+        oauthBtn.classList.add('hidden');
+        syncBtn.classList.remove('hidden');
+        discBtn.classList.remove('hidden');
+      } else {
+        pill.textContent = 'Not Connected';
+        pill.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-800 text-slate-300';
+        sub.textContent = 'Authorize once with Strava to automatically sync your profile, workouts, heart rate, and elevation.';
+        oauthBtn.classList.remove('hidden');
+        syncBtn.classList.add('hidden');
+        discBtn.classList.add('hidden');
+      }
+
+      document.getElementById('strava-last-sync').textContent = meta.lastSync ? `Last sync: ${meta.lastSync}` : 'Not synced yet';
+      document.getElementById('strava-synced-count').textContent = String(synced.length);
+      document.getElementById('strava-synced-dist').textContent = `${totalDist.toFixed(1)} km`;
+      document.getElementById('strava-connected-name').textContent = meta.athleteName || '—';
+      document.getElementById('strava-table-badge').textContent = `${synced.length} synced`;
+
+      const tbody = document.getElementById('strava-activities-tbody');
+      if (!synced.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400 text-xs">Click "Connect with Strava" above to authorize via OAuth and pull activities automatically.</td></tr>`;
+      } else {
+        tbody.innerHTML = synced.map(s => `
+          <tr data-inspect-id="${s.id}" class="hover:bg-slate-800/40 cursor-pointer transition">
+            <td class="py-2.5 pr-4 text-slate-400 text-xs whitespace-nowrap">${s.date}</td>
+            <td class="py-2.5 pr-4 font-medium text-white">${s.title}${sourceBadge(s)}</td>
+            <td class="py-2.5 pr-4">${disciplineBadge(s.discipline)}</td>
+            <td class="py-2.5 pr-4 text-slate-300">${s.duration} min</td>
+            <td class="py-2.5 pr-4 text-slate-300">${s.distance ? s.distance + ' km' : '—'}</td>
+            <td class="py-2.5 pr-4 text-slate-300">${s.avgHr} bpm</td>
+            <td class="py-2.5 text-right font-semibold text-orange-400">${s.load}</td>
+          </tr>
+        `).join('');
+      }
+    }
+
+    function renderAuraSyncView() {
+      if (window.AuraSyncModule) {
+        if (latestAuraSyncData) window.AuraSyncModule.setData(latestAuraSyncData);
+        window.AuraSyncModule.renderView();
+      }
+    }
+
+    let currentInspectedSession = null;
+    window.getInspectedSession = () => currentInspectedSession;
+    window.getApexAIContext = () => ({ athlete: getActiveAthlete(), auraSync: latestAuraSyncData });
+    window.applyAIWeeklyPlan = (plan, summary, provider) => {
+      const ath = getActiveAthlete();
+      ath.plan = plan.map((p, i) => ({
+        id: `ai-plan-${Date.now()}-${i}`,
+        day: p.day,
+        title: p.title,
+        discipline: p.discipline,
+        targetLoad: Number(p.targetLoad) || 80,
+        completed: false,
+      }));
+      showToast(`${provider}: ${summary}`);
+      renderAll();
+    };
+
+    function renderAll() {
+      renderAthleteSelect();
+      document.body.dataset.world = state.activeView;
+
+      // Update active nav & view visibility
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.view === state.activeView);
+      });
+      Object.keys(VIEW_META).forEach(v => {
+        const sec = document.getElementById(`view-${v}`);
+        if (sec) sec.classList.toggle('hidden', v !== state.activeView);
+      });
+      document.getElementById('page-title').textContent = VIEW_META[state.activeView][0];
+      document.getElementById('page-subtitle').textContent = VIEW_META[state.activeView][1];
+
+      // Update range buttons (Volt active pill + checkmark badge!)
+      document.querySelectorAll('.range-btn').forEach(btn => {
+        const active = Number(btn.dataset.range) === state.rangeDays;
+        btn.className = active
+          ? 'range-btn volt-active px-2.5 py-1 rounded-lg transition'
+          : 'range-btn px-2.5 py-1 rounded-lg text-slate-300 hover:text-white transition';
+      });
+
+      if (state.activeView === 'overview') { renderOverview(); if (window.ApexAI) window.ApexAI.renderBriefing('overview', 'ai-overview-briefing'); }
+      else if (state.activeView === 'aurasync') { renderAuraSyncView(); if (window.ApexAI) window.ApexAI.renderBriefing('aurasync', 'ai-aurasync-briefing'); }
+      else if (state.activeView === 'sessions') { renderSessionsView(); if (window.ApexAI) window.ApexAI.renderBriefing('sessions', 'ai-sessions-briefing'); }
+      else if (state.activeView === 'exercises') { if (window.ExercisesModule) window.ExercisesModule.renderView(); }
+      else if (state.activeView === 'nutrition') { if (window.NutritionModule) window.NutritionModule.renderView(); }
+      else if (state.activeView === 'biomechanics') { renderBiomechanicsView(); if (window.ApexAI) window.ApexAI.renderBriefing('biomechanics', 'ai-biomechanics-briefing'); }
+      else if (state.activeView === 'planner') renderPlannerView();
+      else if (state.activeView === 'athletes') renderAthletesView();
+      else if (state.activeView === 'strava') { renderStravaView(); if (window.ApexAI) window.ApexAI.renderBriefing('strava', 'ai-strava-briefing'); }
+
+      const navDot = document.getElementById('strava-nav-dot');
+      if (navDot) {
+        const isConn = Boolean(state.stravaMeta && state.stravaMeta.connected);
+        navDot.className = isConn ? 'w-2 h-2 rounded-full bg-emerald-400' : 'w-2 h-2 rounded-full bg-slate-600';
+      }
+
+      if (window.lucide) lucide.createIcons();
+      saveState();
+    }
+
+    function openModal(id) {
+      const m = document.getElementById(id);
+      if (!m) return;
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      if (!m) return;
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function inspectSession(sessionId) {
+      const athlete = getActiveAthlete();
+      const s = athlete.sessions.find(x => x.id === sessionId);
+      if (!s) return;
+      currentInspectedSession = s;
+      document.getElementById('detail-title').textContent = s.title;
+      document.getElementById('detail-body').innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs text-slate-400">${s.date}${sourceBadge(s)}</span>
+          ${disciplineBadge(s.discipline)}
+        </div>
+        <div class="grid grid-cols-2 gap-2.5 bg-slate-900/90 p-3 rounded-xl text-xs">
+          <div><span class="text-slate-400 block">Duration</span><span class="font-semibold text-white">${s.duration} min</span></div>
+          <div><span class="text-slate-400 block">Distance</span><span class="font-semibold text-white">${s.distance ? s.distance + ' km' : '—'}</span></div>
+          <div><span class="text-slate-400 block">Avg Heart Rate</span><span class="font-semibold text-white">${s.avgHr} bpm</span></div>
+          <div><span class="text-slate-400 block">Training Load</span><span class="font-semibold text-emerald-400">${s.load} AU (RPE ${s.rpe})</span></div>
+        </div>
+        <div>
+          <div class="text-xs font-medium text-slate-400 mb-1">Telemetry &amp; Coach Notes</div>
+          <p class="text-xs text-slate-200 bg-slate-900/60 p-3 rounded-xl border border-slate-800">${s.notes || 'No notes recorded for this session.'}</p>
+        </div>
+        ${s.description ? `
+          <div>
+            <div class="text-xs font-medium text-orange-300 mb-1">Strava Workout Description</div>
+            <pre class="text-xs text-slate-200 bg-slate-900/80 p-3 rounded-xl border border-orange-500/25 whitespace-pre-wrap font-mono leading-relaxed">${String(s.description).replace(/</g, '&lt;')}</pre>
+          </div>
+        ` : ''}
+        <div class="pt-1 flex items-center justify-between gap-2">
+          <button data-ai-analyze-session="1" class="px-3.5 py-2 rounded-xl bg-violet-500/20 hover:bg-violet-500/30 border border-violet-500/40 text-violet-200 text-xs font-bold flex items-center gap-1.5 transition">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            <span>Analyze with AI</span>
+          </button>
+        </div>
+        <div id="session-ai-analysis" class="hidden p-3.5 rounded-xl bg-violet-950/30 border border-violet-500/30"></div>
+      `;
+      openModal('session-detail-modal');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function exportCsv() {
+      const athlete = getActiveAthlete();
+      const headers = ['date', 'title', 'discipline', 'duration', 'distance', 'avgHr', 'rpe', 'load', 'notes'];
+      const rows = athlete.sessions.map(s =>
+        headers.map(h => `"${String(s[h] ?? '').replace(/"/g, '""')}"`).join(',')
+      );
+      const csv = [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${athlete.name.toLowerCase().replace(/\s+/g, '_')}_sessions.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast(`Exported ${athlete.sessions.length} sessions to CSV`);
+    }
+
+    function importCsv(file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const text = String(reader.result || '').trim();
+        const lines = text.split(/\r?\n/).filter(Boolean);
+        if (lines.length < 2) {
+          showToast('CSV must contain a header and at least one row', 'error');
+          return;
+        }
+        const athlete = getActiveAthlete();
+        let added = 0;
+        for (let i = 1; i < lines.length; i++) {
+          const cols = lines[i].split(',').map(c => c.replace(/^"|"$/g, '').trim());
+          if (cols.length < 6) continue;
+          const duration = Number(cols[3]) || 45;
+          const rpe = Math.min(10, Math.max(1, Number(cols[6]) || 6));
+          athlete.sessions.unshift({
+            id: 'imp-' + Date.now() + '-' + i,
+            date: cols[0] || offsetDate(0),
+            title: cols[1] || 'Imported Session',
+            discipline: ['Running', 'Strength', 'Cycling', 'Mobility'].includes(cols[2]) ? cols[2] : 'Running',
+            duration,
+            distance: Number(cols[4]) || 0,
+            avgHr: Number(cols[5]) || 145,
+            rpe,
+            load: Number(cols[7]) || duration * rpe,
+            notes: cols[8] || 'Imported from CSV'
+          });
+          added++;
+        }
+        if (added > 0) {
+          showToast(`Imported ${added} sessions for ${athlete.name}`);
+          renderAll();
+        } else {
+          showToast('Could not parse rows from CSV', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // Event Listeners
+    document.addEventListener('DOMContentLoaded', () => {
+      // Set default dates in modals
+      document.querySelector('#log-session-form [name="date"]').value = offsetDate(0);
+      document.querySelector('#lab-test-form [name="date"]').value = offsetDate(0);
+
+      // Navigation
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeView = btn.dataset.view;
+          document.getElementById('sidebar').classList.add('-translate-x-full');
+          document.getElementById('sidebar-backdrop').classList.add('hidden');
+          renderAll();
+        });
+      });
+
+      // Mobile sidebar
+      document.getElementById('open-sidebar-btn').addEventListener('click', () => {
+        document.getElementById('sidebar').classList.remove('-translate-x-full');
+        document.getElementById('sidebar-backdrop').classList.remove('hidden');
+      });
+      const closeSidebar = () => {
+        document.getElementById('sidebar').classList.add('-translate-x-full');
+        document.getElementById('sidebar-backdrop').classList.add('hidden');
+      };
+      document.getElementById('close-sidebar-btn').addEventListener('click', closeSidebar);
+      document.getElementById('sidebar-backdrop').addEventListener('click', closeSidebar);
+
+      // Athlete switch
+      document.getElementById('athlete-select').addEventListener('change', e => {
+        state.activeAthleteId = e.target.value;
+        renderAll();
+      });
+
+      // Range switch
+      document.querySelectorAll('.range-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.rangeDays = Number(btn.dataset.range);
+          renderAll();
+        });
+      });
+
+      // View all sessions shortcut
+      document.getElementById('view-all-sessions-btn').addEventListener('click', () => {
+        state.activeView = 'sessions';
+        renderAll();
+      });
+
+      // Modal open/close triggers
+      document.getElementById('open-log-modal-btn').addEventListener('click', () => openModal('log-session-modal'));
+      document.getElementById('open-lab-modal-btn').addEventListener('click', () => openModal('lab-test-modal'));
+      document.getElementById('open-plan-modal-btn').addEventListener('click', () => openModal('plan-modal'));
+      document.getElementById('open-athlete-modal-btn').addEventListener('click', () => openModal('athlete-modal'));
+
+      document.querySelectorAll('[data-close-modal]').forEach(btn => {
+        btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+      });
+
+      // Log session form
+      document.getElementById('log-session-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const duration = Number(fd.get('duration'));
+        const rpe = Number(fd.get('rpe'));
+        const athlete = getActiveAthlete();
+        athlete.sessions.unshift({
+          id: 's-' + Date.now(),
+          date: fd.get('date'),
+          title: fd.get('title'),
+          discipline: fd.get('discipline'),
+          duration,
+          distance: Number(fd.get('distance')) || 0,
+          avgHr: Number(fd.get('avgHr')),
+          rpe,
+          load: Math.round(duration * rpe),
+          notes: fd.get('notes') || ''
+        });
+        e.target.reset();
+        e.target.querySelector('[name="date"]').value = offsetDate(0);
+        closeModal('log-session-modal');
+        showToast('Training session logged');
+        renderAll();
+      });
+
+      // Lab test form
+      document.getElementById('lab-test-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const athlete = getActiveAthlete();
+        athlete.labTests.unshift({
+          id: 'l-' + Date.now(),
+          date: fd.get('date'),
+          vo2Max: Number(fd.get('vo2Max')),
+          cmj: Number(fd.get('cmj')),
+          gct: Number(fd.get('gct')),
+          balance: Number(fd.get('balance')),
+          ltPace: fd.get('ltPace')
+        });
+        closeModal('lab-test-modal');
+        showToast('Lab assessment recorded');
+        renderAll();
+      });
+
+      // Plan form
+      document.getElementById('plan-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const athlete = getActiveAthlete();
+        athlete.plan.push({
+          id: 'p-' + Date.now(),
+          day: fd.get('day'),
+          title: fd.get('title'),
+          discipline: fd.get('discipline'),
+          targetLoad: Number(fd.get('targetLoad')),
+          completed: false
+        });
+        e.target.reset();
+        closeModal('plan-modal');
+        showToast('Workout added to weekly plan');
+        renderAll();
+      });
+
+      // Athlete form
+      document.getElementById('athlete-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const newAth = {
+          id: 'ath-' + Date.now(),
+          name: fd.get('name'),
+          focus: fd.get('focus'),
+          readiness: Number(fd.get('readiness')),
+          restingHr: null,
+          hrv: null,
+          sessions: [],
+          labTests: [],
+          plan: []
+        };
+        state.athletes.push(newAth);
+        state.activeAthleteId = newAth.id;
+        e.target.reset();
+        closeModal('athlete-modal');
+        showToast(`Created profile for ${newAth.name}`);
+        renderAll();
+      });
+
+      // Filters
+      document.getElementById('session-search').addEventListener('input', renderSessionsView);
+      document.getElementById('discipline-filter').addEventListener('change', renderSessionsView);
+      document.getElementById('sort-sessions').addEventListener('change', renderSessionsView);
+
+      // CSV tools & Reset
+      document.getElementById('export-csv-btn').addEventListener('click', exportCsv);
+      document.getElementById('import-csv-input').addEventListener('change', e => {
+        if (e.target.files && e.target.files[0]) {
+          importCsv(e.target.files[0]);
+          e.target.value = '';
+        }
+      });
+      document.getElementById('reset-demo-btn').addEventListener('click', () => {
+        state = createInitialData();
+        showToast('Local data cleared');
+        renderAll();
+      });
+
+      // Live Strava OAuth backend integration
+      async function fetchLiveStravaActivities(athleteName) {
+        const errBox = document.getElementById('strava-error-box');
+        errBox.classList.add('hidden');
+        try {
+          const res = await fetch('/api/strava/activities?per_page=30&include_descriptions=1');
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+          const { added, skipped, merged } = await mergeStravaActivities(data.activities || [], athleteName);
+          const msgParts = [
+            added ? `Synced ${added} Strava activities` : `Strava up to date (${skipped} synced)`,
+            merged ? `${merged} deduplicated with Garmin` : null,
+          ].filter(Boolean);
+          showToast(msgParts.join(' · '));
+          renderAll();
+        } catch (err) {
+          errBox.textContent = `Could not fetch Strava activities: ${err.message}`;
+          errBox.classList.remove('hidden');
+        }
+      }
+
+      const dedupBtn = document.getElementById('dedup-sessions-btn');
+      if (dedupBtn) {
+        dedupBtn.addEventListener('click', async () => {
+          await runCrossSourceDedup(getActiveAthlete(), false);
+          renderAll();
+        });
+      }
+
+      document.getElementById('strava-oauth-btn').addEventListener('click', () => {
+        window.location.href = '/auth/strava';
+      });
+
+      document.getElementById('strava-sync-now-btn').addEventListener('click', () => {
+        fetchLiveStravaActivities(state.stravaMeta.athleteName || getActiveAthlete().name);
+      });
+
+      document.getElementById('strava-disconnect-btn').addEventListener('click', async () => {
+        try { await fetch('/auth/strava/disconnect', { method: 'POST' }); } catch (_) {}
+        state.stravaMeta = { connected: false, athleteName: '', lastSync: null };
+        showToast('Disconnected from Strava');
+        renderAll();
+      });
+
+      const stravaConfigForm = document.getElementById('strava-config-form');
+      if (stravaConfigForm) {
+        stravaConfigForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const fd = new FormData(stravaConfigForm);
+          const errBox = document.getElementById('strava-error-box');
+          errBox.classList.add('hidden');
+          try {
+            const res = await fetch('/api/strava/config', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                clientId: fd.get('clientId'),
+                clientSecret: fd.get('clientSecret'),
+                redirectUri: fd.get('redirectUri'),
+              }),
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) throw new Error(data.error || 'Failed to save');
+            const badge = document.getElementById('strava-config-badge');
+            if (badge && data.configured) {
+              badge.textContent = `Configured (${data.clientIdHint || ''})`;
+              badge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-semibold';
+            }
+            showToast(data.configured ? 'Strava credentials saved! Click Connect with Strava.' : 'Saved. Add both Client ID & Secret.');
+          } catch (err) {
+            errBox.textContent = `Could not save Strava credentials: ${err.message}`;
+            errBox.classList.remove('hidden');
+          }
+        });
+      }
+
+      // Route "Landing Showcase" button back to apex main domain when running on app.<domain>
+      const welLink = document.getElementById('sidebar-welcome-link');
+      if (welLink && location.hostname.startsWith('app.') && !location.hostname.endsWith('.localhost')) {
+        welLink.href = `${location.protocol}//${location.hostname.slice(4)}/`;
+      }
+
+      // Check URL params (view deep-link, Strava OAuth, Google Health OAuth) on load
+      (async () => {
+        const params = new URLSearchParams(window.location.search);
+        const viewParam = params.get('view');
+        if (viewParam && ['aurasync', 'exercises', 'sessions', 'biomechanics', 'planner', 'athletes', 'strava'].includes(viewParam)) {
+          state.activeView = viewParam;
+          window.history.replaceState({}, '', '/');
+          renderAll();
+        }
+        if (params.get('fitbit_connected') === 'true') {
+          state.activeView = 'aurasync';
+          showToast('Direct Fitbit Web API authorized! Syncing sleep & wearable data...');
+          window.history.replaceState({}, '', '/');
+          renderAll();
+        } else if (params.get('fitbit_error')) {
+          state.activeView = 'aurasync';
+          const fErr = params.get('fitbit_error');
+          showToast(
+            fErr === 'missing_fitbit_credentials'
+              ? 'Add your Fitbit Client ID & Secret in AuraSync API Keys first, then click Connect Fitbit.'
+              : `Fitbit error: ${fErr}`,
+            'error'
+          );
+          window.history.replaceState({}, '', '/');
+          renderAll();
+          if (fErr === 'missing_fitbit_credentials' && window.AuraSyncModule) {
+            setTimeout(() => window.AuraSyncModule.openSettingsModal(), 200);
+          }
+        }
+        if (params.get('google_connected') === 'true') {
+          state.activeView = 'aurasync';
+          showToast('Google Health & Fitbit Air Wearable authorized!');
+          window.history.replaceState({}, '', '/');
+          renderAll();
+        } else if (params.get('google_error')) {
+          state.activeView = 'aurasync';
+          showToast(`Google Health error: ${params.get('google_error')}`, 'error');
+          window.history.replaceState({}, '', '/');
+          renderAll();
+        }
+        if (params.get('strava_error')) {
+          state.activeView = 'strava';
+          renderAll();
+          const errCode = params.get('strava_error');
+          const errBox = document.getElementById('strava-error-box');
+          errBox.textContent = errCode === 'missing_strava_credentials'
+            ? 'Strava Client ID & Secret are not configured yet. Enter them below (or add STRAVA_CLIENT_ID & STRAVA_CLIENT_SECRET to .env) and click Connect with Strava.'
+            : `Strava authorization failed: ${errCode}`;
+          errBox.classList.remove('hidden');
+          const panel = document.getElementById('strava-config-panel');
+          if (panel) panel.classList.remove('hidden');
+          window.history.replaceState({}, '', '/');
+        }
+        try {
+          const st = await fetch('/api/strava/status').then(r => r.json());
+          const panel = document.getElementById('strava-config-panel');
+          const badge = document.getElementById('strava-config-badge');
+          if (stravaConfigForm && st.redirectUri && !stravaConfigForm.redirectUri.value) {
+            stravaConfigForm.redirectUri.value = st.redirectUri;
+          }
+          if (panel && !st.configured) {
+            panel.classList.remove('hidden');
+          }
+          if (badge) {
+            if (st.configured) {
+              badge.textContent = `Configured${st.clientIdHint ? ` (${st.clientIdHint})` : ''}`;
+              badge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-semibold';
+            } else {
+              badge.textContent = 'Not Configured';
+              badge.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-semibold';
+            }
+          }
+          if (st.connected) {
+            const athName = (st.athlete && st.athlete.name) || getActiveAthlete().name;
+            state.stravaMeta = { connected: true, athleteName: athName, lastSync: state.stravaMeta?.lastSync || null };
+            const ath = getActiveAthlete();
+            const hasStravaSessions = ath && ath.sessions.some(s => s.stravaId || (s.sources || []).includes('Strava'));
+            if (params.get('strava') === 'connected') {
+              state.activeView = 'strava';
+              window.history.replaceState({}, '', '/');
+              await fetchLiveStravaActivities(athName);
+            } else if (!hasStravaSessions) {
+              // Automatically pull & merge Strava activities with Garmin on load
+              await fetchLiveStravaActivities(athName);
+            } else {
+              renderAll();
+            }
+          }
+        } catch (_) {}
+      })();
+
+      // ============================================================
+      // AURASYNC HEALTH (NATIVE MODULE — NO IFRAME)
+      // ============================================================
+      window.showToast = showToast;
+      window.getLatestRecoveryScore = () => (latestAuraSyncData && latestAuraSyncData.recovery && typeof latestAuraSyncData.recovery.score === 'number') ? latestAuraSyncData.recovery.score : null;
+
+      function updateAuraSyncBadges(d) {
+        if (!d) return;
+        latestAuraSyncData = d;
+        if (state.activeView === 'overview' && typeof renderOverview === 'function') renderOverview();
+        if (state.activeView === 'athletes' && typeof renderAthletesView === 'function') renderAthletesView();
+        if (state.activeView === 'biomechanics' && typeof renderBiomechanicsView === 'function') renderBiomechanicsView();
+        if (window.ApexAI && typeof window.ApexAI.renderBriefing === 'function') {
+          const bfMap = {
+            overview: ['overview', 'ai-overview-briefing'],
+            biomechanics: ['biomechanics', 'ai-biomechanics-briefing'],
+          };
+          if (bfMap[state.activeView]) window.ApexAI.renderBriefing(bfMap[state.activeView][0], bfMap[state.activeView][1]);
+        }
+        const rec = d.recovery || {};
+        const slp = d.sleep || {};
+        const garmin = d.garmin || {};
+        const fitbit = d.fitbit || {};
+        const strain = d.strain || {};
+
+        const navDot = document.getElementById('aurasync-nav-dot');
+        const navScore = document.getElementById('aurasync-nav-score');
+        if (navDot) {
+          const color = rec.state === 'green' ? 'bg-emerald-400' : rec.state === 'yellow' ? 'bg-amber-400' : 'bg-rose-400';
+          navDot.className = `w-2 h-2 rounded-full ${color}`;
+        }
+        if (navScore && rec.score != null) {
+          navScore.textContent = `${rec.score}%`;
+          const cls = rec.state === 'green'
+            ? 'bg-emerald-500/15 text-emerald-300'
+            : rec.state === 'yellow'
+            ? 'bg-amber-500/15 text-amber-300'
+            : 'bg-rose-500/15 text-rose-300';
+          navScore.className = `text-[10px] font-bold px-1.5 py-0.5 rounded-md ${cls}`;
+        }
+
+        const ovGarmin = document.getElementById('overview-garmin-badge');
+        const ovFitbit = document.getElementById('overview-fitbit-badge');
+        const ovSummary = document.getElementById('overview-aurasync-summary');
+        if (ovGarmin) ovGarmin.textContent = garmin.connected ? `${garmin.deviceName || 'Garmin'} · Live` : 'Garmin · Offline';
+        if (ovFitbit) ovFitbit.textContent = fitbit.connected ? `${fitbit.deviceName || 'Fitbit Air Wearable'} · Live` : 'Fitbit · Reconnect Needed';
+        if (ovSummary) {
+          const parts = [
+            rec.score != null ? `Recovery ${rec.score}%` : null,
+            rec.hrvRmssd != null ? `HRV ${rec.hrvRmssd} ms` : null,
+            rec.restingHeartRate != null ? `RHR ${rec.restingHeartRate} bpm` : null,
+            slp && slp.hoursSlept != null ? `Sleep ${slp.hoursSlept}h` : null,
+            strain.current != null ? `Strain ${strain.current}` : null,
+            garmin.vo2Max != null ? `VO2 Max ${garmin.vo2Max}` : null,
+          ].filter(Boolean);
+          ovSummary.textContent = parts.length ? parts.join(' · ') : (garmin.error || 'Connect Garmin or Google Health to load live telemetry.');
+        }
+
+        // Populate STRIV-inspired Stadium Spotlight Hero & 4 Colored World Tiles
+        const hr = new Date().getHours();
+        const greetEl = document.getElementById('ov-hero-greeting');
+        const dateEl = document.getElementById('ov-hero-date');
+        const scoreEl = document.getElementById('ov-hero-score');
+        const labelEl = document.getElementById('ov-hero-label');
+        const dirEl = document.getElementById('ov-hero-directive');
+        const agEl = document.getElementById('ov-hero-agreement');
+        const sessEl = document.getElementById('ov-hero-sessions');
+        const da = d.dualAnalytics || {};
+        const bio = d.biomechanics || {};
+        if (greetEl) greetEl.textContent = `${hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening'}${d.athleteName ? `, ${String(d.athleteName).split(' ')[0]}` : ''}`;
+        if (dateEl) dateEl.textContent = `${new Date().toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' })} · ${garmin.deviceName || 'Garmin'} · ${fitbit.deviceName || 'Fitbit Air'}`;
+        if (scoreEl && rec.score != null) scoreEl.textContent = rec.score;
+        if (labelEl) {
+          const loadRisk = da.advanced && typeof da.advanced.acwr === 'number' && da.advanced.acwr > 1.5;
+          labelEl.textContent = loadRisk ? 'Hold back today' : rec.state === 'green' ? 'Ready to push' : rec.state === 'yellow' ? 'Train smart' : 'Recover today';
+          labelEl.style.color = loadRisk ? '#ffb830' : rec.state === 'green' ? '#00f5b8' : rec.state === 'yellow' ? '#ffb830' : '#ff5d6c';
+        }
+        if (dirEl && rec.readinessSummary) dirEl.textContent = rec.readinessSummary;
+        if (agEl && typeof da.sensorAgreementScore === 'number') {
+          agEl.textContent = `${da.sensorAgreementScore}% sensor match`;
+          agEl.classList.remove('hidden');
+        }
+        const athActive = getActiveAthlete();
+        if (sessEl && athActive) sessEl.textContent = athActive.sessions.length;
+
+        const tSleep = document.getElementById('ov-tile-sleep');
+        const tSleepSub = document.getElementById('ov-tile-sleep-sub');
+        const tAcwr = document.getElementById('ov-tile-acwr');
+        const tAcwrSub = document.getElementById('ov-tile-acwr-sub');
+        const tVo2 = document.getElementById('ov-tile-vo2');
+        const tVo2Sub = document.getElementById('ov-tile-vo2-sub');
+        if (tSleep) tSleep.textContent = slp && slp.hoursSlept != null ? `${slp.hoursSlept}h` : '—';
+        if (tSleepSub) tSleepSub.textContent = slp && slp.efficiencyPercent != null ? `${slp.efficiencyPercent}% eff · HRV ${rec.hrvRmssd ?? '—'}` : 'Fitbit Air sleep';
+        if (tAcwr) tAcwr.textContent = da.advanced && da.advanced.acwr != null ? `${da.advanced.acwr}×` : '—';
+        if (tAcwrSub) tAcwrSub.textContent = da.advanced && da.advanced.acwrZone ? da.advanced.acwrZone : '7d / 28d load ratio';
+        if (tVo2) tVo2.textContent = bio.vo2 && bio.vo2.consensus != null ? `${bio.vo2.consensus}` : (garmin.vo2Max ?? '—');
+        if (tVo2Sub) tVo2Sub.textContent = bio.metrics && bio.metrics.gct && bio.metrics.gct.avg != null ? `GCT ${bio.metrics.gct.avg} ms · VR ${bio.metrics.verticalRatio?.avg ?? '—'}%` : 'Dual VO2 Max';
+
+        // Populate Exercises tile count once
+        const tEx = document.getElementById('ov-tile-ex');
+        const tExSub = document.getElementById('ov-tile-ex-sub');
+        if (tEx && tEx.textContent === '—') {
+          fetch('/api/exercises').then(r => r.json()).then(j => {
+            if (j && typeof j.uniqueExercises === 'number') {
+              tEx.textContent = j.uniqueExercises;
+              if (tExSub) tExSub.textContent = `${j.totalLogs || 0} logged sets · AI`;
+              if (window.__apexDialData) {
+                window.__apexDialData.strength = {
+                  val: String(j.uniqueExercises),
+                  label: 'Strength',
+                  color: '#ff5d6c',
+                  sub: `${j.totalLogs || 0} logged sets · AI`,
+                };
+              }
+            }
+          }).catch(() => {});
+        }
+        if (window.StrivWidgets) {
+          window.StrivWidgets.renderOverviewTrio(athActive, d);
+          if (state.activeView === 'athletes') window.StrivWidgets.renderBibBanner(athActive, d, state.stravaMeta);
+        }
+
+        // Bind live values for the interactive 4-signal dial
+        window.__apexDialData = {
+          default: {
+            val: rec.score != null ? String(rec.score) : '—',
+            label: labelEl ? labelEl.textContent : 'Readiness',
+            color: labelEl ? labelEl.style.color : '#00f5b8',
+            sub: '',
+          },
+          recovery: {
+            val: slp && slp.hoursSlept != null ? `${slp.hoursSlept}h` : (rec.hrvRmssd != null ? `${rec.hrvRmssd}` : '—'),
+            label: 'Recovery',
+            color: '#a58bff',
+            sub: rec.hrvRmssd != null ? `HRV ${rec.hrvRmssd} ms` : 'AuraSync',
+          },
+          strength: {
+            val: (tEx && tEx.textContent !== '—') ? tEx.textContent : 'AI',
+            label: 'Strength',
+            color: '#ff5d6c',
+            sub: (tExSub && tExSub.textContent) || 'Exercises',
+          },
+          load: {
+            val: da.advanced && da.advanced.acwr != null ? `${da.advanced.acwr}×` : '—',
+            label: 'Load Ratio',
+            color: '#ffb830',
+            sub: (da.advanced && da.advanced.acwrZone) || 'ACWR 7d/28d',
+          },
+          biomech: {
+            val: bio.vo2 && bio.vo2.consensus != null ? `${bio.vo2.consensus}` : (garmin.vo2Max ?? '—'),
+            label: 'VO2 Max',
+            color: '#38d9ff',
+            sub: bio.metrics && bio.metrics.gct && bio.metrics.gct.avg != null ? `GCT ${bio.metrics.gct.avg} ms` : 'Biomechanics',
+          },
+        };
+      }
+
+      // Interactive hover readout for Overview Apex Signal Dial
+      (function () {
+        const dial = document.getElementById('ov-apex-dial');
+        if (!dial) return;
+        const core = document.getElementById('ov-dial-core');
+        const scoreEl = document.getElementById('ov-hero-score');
+        const labelEl = document.getElementById('ov-hero-label');
+        const subEl = document.getElementById('ov-hero-sub');
+        const arcs = dial.querySelectorAll('.apex-dial-arc');
+
+        function applySector(key) {
+          const map = window.__apexDialData;
+          if (!map) return;
+          const info = key ? map[key] : map.default;
+          if (!info) return;
+          if (scoreEl) {
+            scoreEl.textContent = info.val;
+            scoreEl.style.color = key ? info.color : '#ffffff';
+          }
+          if (labelEl) {
+            labelEl.textContent = info.label;
+            labelEl.style.color = info.color;
+          }
+          if (subEl) {
+            if (info.sub) {
+              subEl.textContent = info.sub;
+              subEl.classList.remove('hidden');
+            } else {
+              subEl.classList.add('hidden');
+            }
+          }
+          if (core) core.style.stroke = key ? info.color : 'rgba(255,255,255,0.08)';
+          dial.classList.toggle('has-active', Boolean(key));
+          arcs.forEach((a) => a.classList.toggle('is-active', a.dataset.sector === key));
+        }
+
+        arcs.forEach((arc) => {
+          arc.addEventListener('mouseenter', () => applySector(arc.dataset.sector));
+          arc.addEventListener('focus', () => applySector(arc.dataset.sector));
+          arc.addEventListener('mouseleave', () => applySector(null));
+          arc.addEventListener('blur', () => applySector(null));
+        });
+      })();
+
+      document.addEventListener('click', (e) => {
+        const jump = e.target.closest('[data-nav-jump]');
+        if (jump && jump.dataset.navJump) {
+          state.activeView = jump.dataset.navJump;
+          renderAll();
+        }
+      });
+      window.updateAuraSyncBadges = updateAuraSyncBadges;
+
+      async function fetchAuraSyncSummary(forcePost = false) {
+        try {
+          const res = await fetch(forcePost ? '/api/sync' : '/api/sync?date=today', {
+            method: forcePost ? 'POST' : 'GET'
+          });
+          const json = await res.json();
+          if (json && json.data) {
+            updateAuraSyncBadges(json.data);
+            if (window.AuraSyncModule) window.AuraSyncModule.setData(json.data);
+            // Auto-sync real Garmin telemetry & merge with Strava if Garmin workouts aren't loaded yet
+            const ath = getActiveAthlete();
+            const hasGarminSessions = ath && ath.sessions.some(s => s.garminId || (s.sources || []).includes('Garmin'));
+            if (ath && ath.id === 'ath-primary' && json.data.garmin && json.data.garmin.connected && !hasGarminSessions) {
+              await syncAuraSyncToAthlete(true);
+            } else if (window.ApexAI && ['overview', 'aurasync', 'sessions', 'biomechanics', 'strava'].includes(state.activeView)) {
+              window.ApexAI.renderBriefing(state.activeView, `ai-${state.activeView}-briefing`);
+            }
+          }
+          return json && json.data ? json.data : null;
+        } catch (err) {
+          const ovSummary = document.getElementById('overview-aurasync-summary');
+          if (ovSummary) ovSummary.textContent = 'AuraSync backend unavailable — check server logs.';
+          return null;
+        }
+      }
+
+      function mapGarminDiscipline(t) {
+        const s = String(t || '').toLowerCase();
+        if (s.includes('run')) return 'Running';
+        if (s.includes('strength') || s.includes('hiit') || s.includes('cardio') || s.includes('workout')) return 'Strength';
+        if (s.includes('cycl') || s.includes('bike')) return 'Cycling';
+        if (s.includes('yoga') || s.includes('mobil')) return 'Mobility';
+        return 'Strength';
+      }
+
+      async function syncAuraSyncToAthlete(silent = false) {
+        const d = latestAuraSyncData || await fetchAuraSyncSummary(false);
+        if (!d) {
+          if (!silent) showToast('Could not load AuraSync telemetry', 'error');
+          return;
+        }
+        const athlete = getActiveAthlete();
+        const rec = d.recovery || {};
+        const garmin = d.garmin || {};
+
+        // Replace placeholder profile name with real Garmin athlete name
+        if (d.athleteName && athlete.id === 'ath-primary') {
+          athlete.name = d.athleteName;
+          athlete.focus = garmin.deviceName || 'Garmin Athlete';
+        }
+
+        // Update athlete physiological telemetry strictly from real values
+        athlete.readiness = rec.score != null ? Math.round(rec.score) : athlete.readiness;
+        athlete.hrv = rec.hrvRmssd != null ? Math.round(rec.hrvRmssd) : athlete.hrv;
+        athlete.restingHr = rec.restingHeartRate != null ? Math.round(rec.restingHeartRate) : athlete.restingHr;
+
+        // Populate real Garmin VO2 Max history (no fake cmj/gct/balance/ltPace)
+        if (Array.isArray(garmin.vo2MaxHistory) && garmin.vo2MaxHistory.length > 0) {
+          const existingDates = new Set(athlete.labTests.map(t => t.date));
+          garmin.vo2MaxHistory.forEach(entry => {
+            if (!entry.date || existingDates.has(entry.date)) return;
+            athlete.labTests.push({
+              id: 'garmin-vo2-' + entry.date,
+              date: entry.date,
+              vo2Max: Number(entry.value),
+              cmj: null,
+              gct: null,
+              balance: null,
+              ltPace: null
+            });
+          });
+          athlete.labTests.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+        }
+
+        // Import real Garmin workouts deduplicated by garminId
+        const existingIds = new Set(athlete.sessions.map(s => s.garminId).filter(Boolean));
+        let added = 0;
+        (garmin.workouts || []).forEach(w => {
+          const gid = String(w.id || '');
+          if (gid && existingIds.has(gid)) return;
+          if (gid) existingIds.add(gid);
+          const duration = Math.max(1, Number(w.durationMinutes) || 1);
+          const avgHr = w.avgHeartRate != null ? Math.round(Number(w.avgHeartRate)) : null;
+          const rpe = w.strainContribution != null ? Math.min(10, Math.max(1, Math.round(w.strainContribution / 1.8))) : null;
+          const load = w.load != null ? Number(w.load) : 0;
+          athlete.sessions.unshift({
+            id: 'garmin-' + (gid || Date.now()),
+            garminId: gid,
+            source: 'Garmin',
+            sources: ['Garmin'],
+            date: w.date || d.date || offsetDate(0),
+            startTime: w.startTime || null,
+            startTimeIso: w.date && w.startTime ? `${w.date}T${w.startTime}:00` : null,
+            title: w.title || 'Garmin Workout',
+            discipline: mapGarminDiscipline(w.type),
+            duration,
+            distance: Number(w.distanceKm) || 0,
+            avgHr: avgHr ?? '—',
+            rpe: rpe ?? '—',
+            load,
+            notes: `Live Garmin (${garmin.deviceName || 'Garmin'})${w.aerobicTrainingEffect != null ? ` · Aerobic TE ${w.aerobicTrainingEffect}` : ''}${w.caloriesBurned != null ? ` · ${w.caloriesBurned} kcal` : ''}`
+          });
+          added++;
+        });
+        const merged = await runCrossSourceDedup(athlete, true);
+        athlete.sessions.sort((a, b) => b.date.localeCompare(a.date));
+
+        if (!silent) {
+          showToast(`Synced ${athlete.name}: ${added} new Garmin workouts${merged ? `, ${merged} merged with Strava` : ''}${athlete.readiness != null ? `, Recovery ${athlete.readiness}%` : ''}`);
+        }
+        renderAll();
+      }
+      window.syncAuraSyncToAthlete = syncAuraSyncToAthlete;
+
+      const ovOpenBtn = document.getElementById('overview-open-aurasync-btn');
+      if (ovOpenBtn) ovOpenBtn.addEventListener('click', () => { state.activeView = 'aurasync'; renderAll(); });
+
+      const ovSyncBtn = document.getElementById('overview-sync-aurasync-btn');
+      if (ovSyncBtn) ovSyncBtn.addEventListener('click', syncAuraSyncToAthlete);
+
+      // Kick off initial background fetch of AuraSync telemetry
+      fetchAuraSyncSummary(false);
+
+      // Delegated clicks for dynamic tables/cards
+      document.addEventListener('click', e => {
+        const inspectTarget = e.target.closest('[data-inspect-id]');
+        if (inspectTarget && !e.target.closest('[data-delete-session]')) {
+          inspectSession(inspectTarget.dataset.inspectId);
+          return;
+        }
+        const deleteTarget = e.target.closest('[data-delete-session]');
+        if (deleteTarget) {
+          const athlete = getActiveAthlete();
+          athlete.sessions = athlete.sessions.filter(s => s.id !== deleteTarget.dataset.deleteSession);
+          showToast('Session deleted');
+          renderAll();
+          return;
+        }
+        const planTarget = e.target.closest('[data-toggle-plan]');
+        if (planTarget) {
+          const athlete = getActiveAthlete();
+          const item = athlete.plan.find(p => p.id === planTarget.dataset.togglePlan);
+          if (item) {
+            item.completed = !item.completed;
+            renderAll();
+          }
+          return;
+        }
+        const athTarget = e.target.closest('[data-select-athlete]');
+        if (athTarget) {
+          state.activeAthleteId = athTarget.dataset.selectAthlete;
+          state.activeView = 'overview';
+          showToast(`Loaded ${getActiveAthlete().name}`);
+          renderAll();
+        }
+      });
+
+      renderAll();
+
+      // Hydrate logged-in account badge in sidebar & wire Sign Out
+      fetch('/api/auth/me')
+        .then((r) => r.json())
+        .then((me) => {
+          if (!me || !me.authenticated || !me.user) {
+            location.replace(`/login?next=${encodeURIComponent(location.pathname + location.search)}`);
+            return;
+          }
+          const u = me.user;
+          // Scope browser workout roster 1:1 per logged-in account (migrate legacy key only for owner)
+          const userKey = `apex_perf_lab_user_${u.id}`;
+          if (STORAGE_KEY !== userKey) {
+            const existingUserRaw = localStorage.getItem(userKey);
+            if (!existingUserRaw && u.role === 'owner') {
+              const legacyRaw = localStorage.getItem('apex_perf_lab_real_v4');
+              if (legacyRaw) localStorage.setItem(userKey, legacyRaw);
+            }
+            STORAGE_KEY = userKey;
+            const reloaded = loadState();
+            state.athletes = reloaded.athletes || [];
+            state.activeAthleteId = reloaded.activeAthleteId || (state.athletes[0] && state.athletes[0].id) || null;
+            if (!state.athletes.length) {
+              const blankAth = {
+                id: `ath-${u.id.slice(0, 10)}`,
+                name: u.name || 'Athlete',
+                focus: 'Hybrid Endurance & Strength',
+                readiness: null,
+                hrv: null,
+                restingHr: null,
+                sessions: [],
+                labTests: [],
+                plan: [],
+              };
+              state.athletes = [blankAth];
+              state.activeAthleteId = blankAth.id;
+              saveState();
+            }
+            renderAll();
+          }
+          const card = document.getElementById('sidebar-user-card');
+          const nameEl = document.getElementById('sb-user-name');
+          const emailEl = document.getElementById('sb-user-email');
+          const imgEl = document.getElementById('sb-user-img');
+          const initEl = document.getElementById('sb-user-init');
+          if (nameEl) nameEl.textContent = u.name || 'Athlete';
+          if (emailEl) emailEl.textContent = u.email || '';
+          if (u.picture && imgEl && initEl) {
+            imgEl.src = u.picture;
+            imgEl.classList.remove('hidden');
+            initEl.classList.add('hidden');
+          } else if (initEl) {
+            initEl.textContent = String(u.name || 'A').split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+          }
+          if (card) card.classList.remove('hidden');
+          if (window.lucide) lucide.createIcons();
+        })
+        .catch(() => {});
+
+      const logoutBtn = document.getElementById('sidebar-logout-btn');
+      if (logoutBtn) {
+        logoutBtn.addEventListener('click', async () => {
+          logoutBtn.disabled = true;
+          try {
+            await fetch('/api/auth/logout', { method: 'POST' });
+          } catch (_) {}
+          location.replace('/login');
+        });
+      }
+    });
+  </script>
+</body>
+</html>
