@@ -1157,7 +1157,7 @@
         <a class="hide-sm" href="#run">Biomechanics</a>
         <a class="hide-sm" href="#worlds">Inside the Lab</a>
         <a class="hide-sm" id="nav-signin-link" href="/login">Sign In</a>
-        <a class="cta-sm" id="nav-cta-btn" data-app-link href="/login?mode=signup">Get Started</a>
+        <a class="cta-sm" id="nav-cta-btn" href="/login?mode=signup">Get Started</a>
       </nav>
     </header>
   </div>
@@ -1470,19 +1470,22 @@
   </footer>
 
   <script>
-    // Route CTAs to app.<domain> in production, or /app locally
+    // Route CTAs to app.<domain> ONLY on real 2-label custom apex domains (e.g. mydomain.com).
+    // On localhost, IPs, and single-domain PaaS hosts (*.onrender.com, *.railway.app, *.fly.dev, etc.),
+    // use path-based /app routing so wildcard TLS certificates never mismatch.
     (function () {
-      const h = location.hostname;
-      const isLocal = h === 'localhost' || h === '127.0.0.1' || h.endsWith('.localhost') || /^(\d+\.){3}\d+$/.test(h);
+      const h = location.hostname.toLowerCase();
       const baseDomain = h.startsWith('www.') ? h.slice(4) : h;
-      const appOrigin = isLocal ? '' : `${location.protocol}//app.${baseDomain}`;
+      const isPaaSHost = /\.(onrender\.com|railway\.app|fly\.dev|herokuapp\.com|koyeb\.app|replit\.app|vercel\.app|netlify\.app)$/.test(baseDomain);
+      const isLocal = h === 'localhost' || h === '127.0.0.1' || h.endsWith('.localhost') || /^(\d+\.){3}\d+$/.test(h);
+      const hasTwoLabels = baseDomain.split('.').filter(Boolean).length === 2;
+      const useSubdomain = !isLocal && !isPaaSHost && hasTwoLabels;
+      const appOrigin = useSubdomain ? `${location.protocol}//app.${baseDomain}` : '';
+      window.__apexAppUrl = (v) => useSubdomain
+        ? (v ? `${appOrigin}/?view=${encodeURIComponent(v)}` : `${appOrigin}/`)
+        : (v ? `/app?view=${encodeURIComponent(v)}` : '/app');
       document.querySelectorAll('[data-app-link]').forEach((a) => {
-        const v = a.dataset.view;
-        if (isLocal) {
-          a.href = v ? `/app?view=${encodeURIComponent(v)}` : '/app';
-        } else {
-          a.href = v ? `${appOrigin}/?view=${encodeURIComponent(v)}` : `${appOrigin}/`;
-        }
+        a.href = window.__apexAppUrl(a.dataset.view);
       });
     })();
 
@@ -1714,7 +1717,10 @@
           return;
         }
         if (signInLink) signInLink.style.display = 'none';
-        if (navCta) navCta.textContent = 'Open Dashboard';
+        if (navCta) {
+          navCta.textContent = 'Open Dashboard';
+          navCta.href = window.__apexAppUrl ? window.__apexAppUrl('') : '/app';
+        }
 
         // Populate landing page with REAL live telemetry from Apex Lab backend
         fetch('/api/sync?date=today')
